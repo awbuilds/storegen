@@ -1,0 +1,44 @@
+[home]
+label = "ALLES IM BLICK"
+headline = "Sieh, was dein\nNetz wirklich tut."
+subheadline = "Latenz, Jitter, Verlust und DNS — ruhig und klar."
+
+[insights]
+label = "EINBLICKE"
+headline = "Trends, die\nhelfen."
+subheadline = "Aus Messwerten wird eine klare Geschichte."
+
+[history]
+label = "VERLAUF"
+headline = "Was hat sich\ngeändert?"
+subheadline = "Jede Sitzung bleibt durchsuchbar."
+
+[network]
+label = "LIVE-TEST"
+headline = "Schnellere Route,\ngefunden."
+subheadline = "Resolver vergleichen und den besten behalten."
+
+[compare]
+label = "VERGLEICH"
+headline = "Zwei Blicke.\nEin Fakt."
+subheadline = "Basis halten, während das Netz sich bewegt."
+
+[settings]
+label = "DEIN SETUP"
+headline = "Klare Standards,\nehrliche Regler."
+subheadline = "Stelle ein, was zählt, und ignoriere den Rest."
+
+[sync]
+label = "KONTINUITÄT"
+headline = "Ein Canvas,\nAnfang bis Ende."
+subheadline = "Ein Deck, das wie eine Geschichte liest."
+
+[privacy]
+label = "PRIVAT"
+headline = "Lokal zuerst.\nKein Konto."
+subheadline = "Deine Messwerte bleiben auf dem Gerät. Keine Telemetrie, keine Netzwerkaufrufe."
+
+[feature]
+label = "STOREGEN-BEISPIEL"
+headline = "Native Assets,\nohne Browser."
+subheadline = "Gerendert von Storegen mit Rune."

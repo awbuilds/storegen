@@ -1,0 +1,122 @@
+schema = 1
+
+[project]
+name = "Storegen Sample"
+package = "dev.storegen.sample"
+output = "out"
+output_layout = "gpp"
+default_locale = "en-US"
+connected_canvas = true
+
+[brand]
+primary = "#0b0f14"
+accent = "#39d0ff"
+background = "#070b14"
+text = "#f7faff"
+muted = "#9aa8bc"
+font_display = "Inter"
+font_body = "Inter"
+
+[theme]
+dark = true
+corner_radius = 36.0
+
+[platform.android]
+enabled = true
+devices = ["phone", "tablet-7"]
+locales = ["en-US", "de-DE", "hi-IN"]
+output_layout = "gpp"
+
+[platform.ios]
+enabled = true
+devices = ["iphone-6.9"]
+locales = ["en-US"]
+output_layout = "generic"
+
+[[slides]]
+id = "home"
+template = "hero"
+screenshot = "screenshots/{platform}/{device}/{locale}/01-home.png"
+headline = "home.headline"
+subheadline = "home.subheadline"
+label = "home.label"
+background = "brand"
+
+[[slides]]
+id = "insights"
+template = "split"
+screenshot = "screenshots/{platform}/{device}/{locale}/02-insights.png"
+headline = "insights.headline"
+subheadline = "insights.subheadline"
+label = "insights.label"
+background = "accent"
+
+[[slides]]
+id = "history"
+template = "tilt"
+screenshot = "screenshots/{platform}/{device}/{locale}/03-history.png"
+headline = "history.headline"
+subheadline = "history.subheadline"
+label = "history.label"
+background = "brand"
+
+[[slides]]
+id = "network"
+template = "full-bleed"
+screenshot = "screenshots/{platform}/{device}/{locale}/04-network.png"
+headline = "network.headline"
+subheadline = "network.subheadline"
+label = "network.label"
+background = "brand"
+
+[[slides]]
+id = "compare"
+template = "feature-grid"
+screenshot = "screenshots/{platform}/{device}/{locale}/05-compare.png"
+screenshots = ["screenshots/{platform}/{device}/{locale}/06-settings.png"]
+headline = "compare.headline"
+subheadline = "compare.subheadline"
+label = "compare.label"
+background = "brand"
+
+[[slides]]
+id = "settings"
+template = "hero"
+screenshot = "screenshots/{platform}/{device}/{locale}/06-settings.png"
+headline = "settings.headline"
+subheadline = "settings.subheadline"
+label = "settings.label"
+theme = "light"
+background = "light"
+
+[[slides]]
+id = "sync"
+template = "connected-canvas"
+screenshot = "screenshots/{platform}/{device}/{locale}/07-sync.png"
+headline = "sync.headline"
+subheadline = "sync.subheadline"
+label = "sync.label"
+background = "brand"
+
+[[slides]]
+id = "privacy"
+template = "text-only"
+headline = "privacy.headline"
+subheadline = "privacy.subheadline"
+label = "privacy.label"
+background = "brand"
+
+[[slides]]
+id = "feature-graphic"
+template = "feature-graphic"
+screenshot = "screenshots/icon.png"
+headline = "feature.headline"
+subheadline = "feature.subheadline"
+label = "feature.label"
+background = "accent"
+
+[[slides]]
+id = "app-icon"
+template = "icon"
+screenshot = "screenshots/icon.png"
+background = "brand"

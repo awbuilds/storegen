@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://awbuilds.github.io/storegen/sitemap.xml

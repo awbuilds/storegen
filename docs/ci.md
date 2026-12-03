@@ -1,0 +1,71 @@
+# CI
+
+Storegen is designed to run in CI without a browser or a display server. The repository’s own workflow renders and validates `examples/sample-app` on every pull request.
+
+## Minimal workflow
+
+```yaml
+name: store-assets
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run -p storegen-cli -- render --project store-assets --check
+      - run: cargo run -p storegen-cli -- validate --project store-assets --strict
+```
+
+The first Rune build is large; caching `target/` matters. On Linux you may need a Vulkan runtime/software adapter for headless rendering. `storegen doctor --json` tells you whether a GPU device is available.
+
+## App repository workflow
+
+Keep the deck in the app repo:
+
+```text
+my-app/
+├── app/...
+└── store-assets/
+    ├── project.toml
+    ├── copy/
+    ├── screenshots/
+    └── out/
+        └── manifest.json
+```
+
+Commit the inputs, outputs, and manifest. In CI:
+
+```sh
+storegen render --project store-assets --check
+storegen validate --project store-assets --strict
+```
+
+`render --check` renders into a temporary directory and compares hashes with the committed `out/manifest.json`. It fails on missing, extra, or changed assets. `validate --strict` fails on warnings too.
+
+## Secrets
+
+Do not put Play service-account JSON, App Store Connect keys, keystores, or signing passwords in the public Storegen repo. Storegen 0.0.1 does not upload to stores. Keep upload credentials in the app repository or your CI secret store.
+
+## JSON output
+
+Every command supports `--json`. Errors still exit nonzero:
+
+```sh
+storegen validate --project store-assets --strict --json
+# {"ok":false,"report":{...}}   exit 1
+```
+
+Use the JSON report to annotate a PR or upload an artifact. Logs go to stderr; stdout stays one JSON object.
+
+## Determinism
+
+CI is expected to produce the same bytes as a local run on the same OS/GPU backend. Different runner operating systems or GPU drivers may produce different anti-aliasing. If you need cross-platform checks, keep per-platform manifests and document the difference; do not weaken the in-environment check.

@@ -1,0 +1,86 @@
+# Getting started
+
+Storegen turns a folder of app screenshots, copy, and brand tokens into store-ready marketing assets. This guide gets you from zero to a validated deck.
+
+## Prerequisites
+
+- Rust **1.99.1** with `rustfmt` and `clippy`.
+- macOS: Xcode command-line tools. Linux: a Vulkan-capable GPU or software rasterizer. Windows: MSVC build tools.
+- No Node, Chromium, or webview.
+
+Rune is pre-release and is pinned to a revision in the workspace `Cargo.toml`. The first build is large; subsequent builds are cached.
+
+## Install
+
+```sh
+cargo install --git https://github.com/awbuilds/storegen.git storegen-cli
+storegen --version   # storegen 0.0.1
+storegen doctor      # GPU, presets, fonts, project health
+```
+
+From a checkout, use `cargo build --release -p storegen-cli` and run `./target/release/storegen`.
+
+## Your first deck
+
+```sh
+storegen init "My App"
+storegen render --project store-assets --verbose
+storegen validate --project store-assets --strict
+```
+
+`init` writes:
+
+```text
+store-assets/
+├── project.toml
+├── copy/en-US.toml
+├── screenshots/android/phone/en-US/home.png
+├── screenshots/android/phone/en-US/insights.png
+├── frames/
+├── templates/
+└── out/
+```
+
+The placeholder screenshots are synthetic and owned by this project. Replace them with real captures before shipping. The generated `project.toml` is a working three-slide deck.
+
+## Add a locale
+
+1. Create `copy/de-DE.toml` with the same keys as `en-US.toml`.
+2. Add `"de-DE"` to `[platform.android].locales`.
+3. Put localized screenshots under `screenshots/android/phone/de-DE/` if they differ, or rely on the default-locale fallback.
+4. Render and validate again.
+
+Missing copy falls back through exact tag → language → project default → English. Missing translations are reported by `validate`.
+
+## Render only part of a deck
+
+```sh
+storegen render --project store-assets --platform android --device phone
+storegen render --project store-assets --locale de-DE
+storegen render --project store-assets --only home --only insights
+```
+
+## Preview
+
+```sh
+storegen preview --project store-assets
+storegen preview --project store-assets --only home
+```
+
+This is a read-only native Rune window in 0.0.1. The full editor is the v0.1.0 target.
+
+## Verify committed output
+
+```sh
+storegen render --project store-assets --check
+```
+
+This renders into a temporary directory and compares output hashes with `out/manifest.json`. It never rewrites committed outputs when the check fails. Use it in CI on a clean checkout.
+
+## Next
+
+- [Configuration](configuration.md)
+- [Templates](templates.md)
+- [Presets and output layouts](presets.md)
+- [Importing legacy decks](import.md)
+- [CI](ci.md)
