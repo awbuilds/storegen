@@ -458,8 +458,13 @@ pub fn import(legacy_json: &Path, out_dir: &Path, force: bool) -> Result<ImportR
             &mut report,
         )
     {
+        let icon_id = if seen_ids.contains("app-icon") {
+            "app-icon-imported"
+        } else {
+            "app-icon"
+        };
         config.slides.push(SlideConfig {
-            id: "app-icon".to_string(),
+            id: icon_id.to_string(),
             template: TemplateKind::Icon.as_str().to_string(),
             screenshot: Some(imported),
             screenshots: Vec::new(),

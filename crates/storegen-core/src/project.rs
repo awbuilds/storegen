@@ -238,6 +238,17 @@ impl Project {
             if icon_once && locale.as_str() != default_locale.as_str() {
                 continue;
             }
+            if preset.kind != kind {
+                return Err(Error::Preset {
+                    preset: preset.id.clone(),
+                    message: format!(
+                        "slide {:?} is a {} asset but the preset is {}",
+                        slide.id,
+                        kind.as_str(),
+                        preset.kind.as_str()
+                    ),
+                });
+            }
             let resolved =
                 self.resolve_slide(slide, platform, "icon", locale, default_locale, 1, 1)?;
             let output = special_output(output_layout, platform, locale, kind, preset)?;
