@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: MIT
+//! End-to-end CLI tests. These exercise the real headless Rune renderer.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::path::Path;
+
+use assert_cmd::Command;
+use predicates::prelude::*;
+
+fn storegen() -> Command {
+    Command::cargo_bin("storegen").expect("binary exists")
+}
+
+#[test]
+fn version_is_zero_zero_one() {
+    storegen()
+        .arg("--version")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("0.0.1"));
+}
+
+#[test]
+fn init_render_validate_and_check() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "CLI Test", "--dir"])
+        .arg(&project)
+        .args(["--package", "dev.storegen.clitest"])
+        .assert()
+        .success();
+    assert!(project.join("project.toml").is_file());
+
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .assert()
+        .success();
+    let first = project.join("out/android/phone/en-US/01-home.png");
+    assert!(first.is_file());
+    let before = std::fs::read(&first).unwrap();
+
+    storegen()
+        .args(["validate", "--project"])
+        .arg(&project)
+        .arg("--strict")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("0 error(s), 0 warning(s)"));
+
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .arg("--check")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("passed"));
+    assert_eq!(before, std::fs::read(&first).unwrap());
+}
+
+#[test]
+fn validate_reports_corrupt_output_without_panicking() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Broken", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .assert()
+        .success();
+    std::fs::write(
+        project.join("out/android/phone/en-US/01-home.png"),
+        b"not a png",
+    )
+    .unwrap();
+    storegen()
+        .args(["validate", "--project"])
+        .arg(&project)
+        .arg("--strict")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("validation failed"))
+        .stderr(predicate::str::contains("internal panic").not());
+}
+
+#[test]
+fn check_does_not_rewrite_outputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Check", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .assert()
+        .success();
+    let output = project.join("out/android/phone/en-US/01-home.png");
+    std::fs::write(&output, b"intentionally stale").unwrap();
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .arg("--check")
+        .assert()
+        .failure();
+    assert_eq!(std::fs::read(&output).unwrap(), b"intentionally stale");
+}
+#[test]
+fn malformed_project_is_a_clean_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("bad");
+    std::fs::create_dir_all(&project).unwrap();
+    std::fs::write(project.join("project.toml"), "this is not toml").unwrap();
+    storegen()
+        .args(["validate", "--project"])
+        .arg(&project)
+        .assert()
+        .failure()
+        .stderr(
+            predicate::str::contains("could not parse")
+                .or(predicate::str::contains("invalid project")),
+        );
+}
+
+#[test]
+fn json_output_is_machine_readable() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "JSON Test", "--dir"])
+        .arg(&project)
+        .arg("--json")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"ok\":true"));
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .arg("--json")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"rendered\""));
+    let _ = Path::new(&project);
+}

@@ -1,0 +1,621 @@
+// SPDX-License-Identifier: MIT
+//! Storegen command-line interface.
+
+#![forbid(unsafe_code)]
+
+use std::error::Error as _;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Args, Parser, Subcommand};
+use serde::Serialize;
+use serde_json::json;
+
+use storegen_core::error::{Error, Result};
+use storegen_core::manifest::Manifest;
+use storegen_core::model::Platform;
+use storegen_core::project::{Project, init};
+use storegen_core::render::{
+    RenderOptions, RenderSummary, check_committed_files, check_manifest, render_all,
+};
+use storegen_core::validation::validate_project;
+use storegen_templates::RuneRenderer;
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "storegen",
+    version,
+    about = "Generate Google Play and App Store marketing assets without a browser",
+    long_about = "Storegen renders screenshots, feature graphics, and icons from one project file. It is native, deterministic, offline, and designed to run in CI."
+)]
+struct Cli {
+    /// Emit one machine-readable JSON object on stdout.
+    #[arg(long, global = true)]
+    json: bool,
+
+    /// Print render progress and debug logs.
+    #[arg(long, global = true)]
+    verbose: bool,
+
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand, Debug)]
+enum Command {
+    /// Create a new store-assets project.
+    Init(InitArgs),
+    /// Import an existing app-store-screenshots.json deck.
+    Import(ImportArgs),
+    /// Render every planned asset.
+    Render(RenderArgs),
+    /// Validate project configuration and rendered assets against store presets.
+    Validate(ValidateArgs),
+    /// Open a read-only native preview window.
+    Preview(PreviewArgs),
+    /// Report environment, preset, and project health.
+    Doctor(DoctorArgs),
+}
+
+#[derive(Args, Debug)]
+struct InitArgs {
+    /// Application name used in the project and demo assets.
+    name: String,
+    /// Destination directory (defaults to ./store-assets).
+    #[arg(long, default_value = "store-assets")]
+    dir: PathBuf,
+    /// Application package identifier.
+    #[arg(long)]
+    package: Option<String>,
+    /// Replace an existing project.toml.
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Args, Debug)]
+struct ImportArgs {
+    /// Path to the legacy app-store-screenshots.json.
+    legacy: PathBuf,
+    /// Destination project directory.
+    #[arg(long, default_value = "store-assets")]
+    out: PathBuf,
+    /// Replace an existing project.toml.
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Args, Debug)]
+struct RenderArgs {
+    /// Project directory or project.toml path.
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+    /// Override the output directory.
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// Render only Android or iOS.
+    #[arg(long)]
+    platform: Option<String>,
+    /// Render only one device alias.
+    #[arg(long)]
+    device: Option<String>,
+    /// Render only one locale.
+    #[arg(long)]
+    locale: Option<String>,
+    /// Render only one or more slide ids.
+    #[arg(long = "only")]
+    only: Vec<String>,
+    /// Verify that fresh outputs match the committed manifest.
+    #[arg(long)]
+    check: bool,
+    /// Ignore the incremental cache.
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Args, Debug)]
+struct ValidateArgs {
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// Treat warnings as failures.
+    #[arg(long)]
+    strict: bool,
+}
+
+#[derive(Args, Debug)]
+struct PreviewArgs {
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+    /// Slide id to preview.
+    #[arg(long)]
+    only: Option<String>,
+}
+
+#[derive(Args, Debug)]
+struct DoctorArgs {
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+}
+
+fn main() -> ExitCode {
+    let options = Cli::parse();
+    install_panic_hook();
+    let json = options.json;
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(options)));
+    match result {
+        Ok(Ok(())) => ExitCode::SUCCESS,
+        Ok(Err(error)) => {
+            if json {
+                let chain = error_chain(&error);
+                println!(
+                    "{}",
+                    json!({
+                        "ok": false,
+                        "error": error.to_string(),
+                        "chain": chain,
+                    })
+                );
+            } else {
+                eprintln!("error: {error}");
+                let mut source = error.source();
+                while let Some(cause) = source {
+                    eprintln!("  caused by: {cause}");
+                    source = cause.source();
+                }
+            }
+            ExitCode::FAILURE
+        }
+        Err(payload) => {
+            if json {
+                println!(
+                    "{}",
+                    json!({
+                        "ok": false,
+                        "error": "internal panic",
+                        "detail": panic_message(payload),
+                    })
+                );
+            } else {
+                eprintln!(
+                    "error: Storegen hit an internal error and recovered. No files were partially written by that step."
+                );
+            }
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn install_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let location = info
+            .location()
+            .map(|location| format!("{}:{}", location.file(), location.line()))
+            .unwrap_or_else(|| "unknown location".to_string());
+        eprintln!("storegen: internal panic caught at {location}");
+        if std::env::var_os("RUST_BACKTRACE").is_some() {
+            default_hook(info);
+        }
+    }));
+}
+
+fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        (*message).to_string()
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "unknown panic payload".to_string()
+    }
+}
+
+fn error_chain(error: &Error) -> Vec<String> {
+    let mut chain = Vec::new();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        chain.push(cause.to_string());
+        source = cause.source();
+    }
+    chain
+}
+
+fn run(cli: Cli) -> Result<()> {
+    init_tracing(cli.verbose);
+    match cli.command {
+        Command::Init(args) => run_init(args, cli.json),
+        Command::Import(args) => run_import(args, cli.json),
+        Command::Render(args) => run_render(args, cli.json),
+        Command::Validate(args) => run_validate(args, cli.json),
+        Command::Preview(args) => {
+            storegen_app::run_preview(&args.project, args.only.as_deref())?;
+            if cli.json {
+                println!("{}", json!({"ok": true, "preview": true}));
+            }
+            Ok(())
+        }
+        Command::Doctor(args) => run_doctor(args, cli.json),
+    }
+}
+
+fn init_tracing(verbose: bool) {
+    let filter = if verbose {
+        tracing_subscriber::EnvFilter::try_from_default_env()
+            .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("storegen=debug,info"))
+    } else {
+        tracing_subscriber::EnvFilter::try_from_default_env()
+            .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("storegen=warn"))
+    };
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr)
+        .try_init();
+}
+
+fn run_init(args: InitArgs, json_output: bool) -> Result<()> {
+    let package = args
+        .package
+        .unwrap_or_else(|| format!("dev.storegen.{}", storegen_core::fsutil::slug(&args.name)));
+    let project = init(&args.dir, &args.name, &package, args.force)?;
+    if json_output {
+        println!(
+            "{}",
+            json!({
+                "ok": true,
+                "project": project.root,
+                "name": project.config.project.name,
+                "slides": project.config.slides.len(),
+                "next": ["storegen render", "storegen validate --strict"]
+            })
+        );
+    } else {
+        println!(
+            "Created {} at {}",
+            project.config.project.name,
+            project.root.display()
+        );
+        println!(
+            "Next: storegen render --project {} --verbose",
+            project.root.display()
+        );
+        println!(
+            "Then: storegen validate --project {} --strict",
+            project.root.display()
+        );
+    }
+    Ok(())
+}
+
+fn run_import(args: ImportArgs, json_output: bool) -> Result<()> {
+    let report = storegen_import::import(&args.legacy, &args.out, args.force)?;
+    if json_output {
+        println!("{}", json!({"ok": true, "report": report}));
+    } else {
+        println!("Imported {} slides from {}", report.slides, report.source);
+        println!("Screenshots copied: {}", report.screenshots_copied);
+        if !report.warnings.is_empty() {
+            println!("Warnings:");
+            for warning in &report.warnings {
+                println!("  - {warning}");
+            }
+        }
+        if !report.unmapped.is_empty() {
+            println!("Unmapped fields (not silently dropped):");
+            for field in &report.unmapped {
+                println!("  - {}: {} ({})", field.path, field.reason, field.value);
+            }
+        }
+        println!(
+            "Next: storegen render --project {} --verbose",
+            args.out.display()
+        );
+    }
+    Ok(())
+}
+
+fn run_render(args: RenderArgs, json_output: bool) -> Result<()> {
+    let project = Project::load(&args.project)?;
+    let mut plan = project.plan()?;
+    filter_plan(&mut plan, &args)?;
+    if plan.jobs.is_empty() {
+        return Err(Error::Message(
+            "no render jobs matched the filters".to_string(),
+        ));
+    }
+    let real_output_root = args.out.clone().unwrap_or_else(|| project.output_root());
+    let expected = if args.check {
+        Some(
+            Manifest::load(&real_output_root.join("manifest.json"))?.ok_or_else(|| {
+                Error::Message(format!(
+                    "--check needs {}",
+                    real_output_root.join("manifest.json").display()
+                ))
+            })?,
+        )
+    } else {
+        None
+    };
+    let temp_dir = if args.check {
+        Some(tempfile::tempdir().map_err(|error| {
+            Error::Message(format!("could not create check directory: {error}"))
+        })?)
+    } else {
+        None
+    };
+    let output_root = temp_dir
+        .as_ref()
+        .map(|dir| dir.path().to_path_buf())
+        .unwrap_or_else(|| real_output_root.clone());
+
+    let total = plan.jobs.len();
+    if !json_output {
+        let destination = if args.check {
+            "a temporary check directory".to_string()
+        } else {
+            real_output_root.display().to_string()
+        };
+        println!(
+            "Rendering {total} asset(s) for {} into {destination}",
+            project.config.project.name
+        );
+    }
+    let mut renderer = RuneRenderer::new()?;
+    let summary = render_all(
+        &project,
+        &mut renderer,
+        &plan.jobs,
+        &RenderOptions {
+            force: args.force || args.check,
+            output_root: output_root.clone(),
+            update_cache: !args.check,
+        },
+    )?;
+
+    if let Some(expected) = expected {
+        let mut problems = check_manifest(&expected, &summary.manifest);
+        problems.extend(check_committed_files(&expected, &real_output_root));
+        if !problems.is_empty() {
+            if json_output {
+                println!(
+                    "{}",
+                    json!({"ok": false, "check": false, "problems": problems})
+                );
+            } else {
+                eprintln!("render --check failed:");
+                for problem in &problems {
+                    eprintln!("  - {problem}");
+                }
+            }
+            return Err(Error::Message(
+                "committed outputs do not match this render".to_string(),
+            ));
+        }
+        if json_output {
+            println!(
+                "{}",
+                json!({"ok": true, "check": true, "assets": summary.manifest.outputs.len()})
+            );
+        } else {
+            println!(
+                "render --check passed: {} committed asset(s) match.",
+                summary.manifest.outputs.len()
+            );
+        }
+        return Ok(());
+    }
+
+    if json_output {
+        println!(
+            "{}",
+            json!({"ok": true, "render": render_json(&summary, &real_output_root)})
+        );
+    } else {
+        println!(
+            "Rendered {} asset(s), skipped {} cached asset(s).",
+            summary.rendered, summary.skipped
+        );
+        if !summary.warnings.is_empty() {
+            for warning in &summary.warnings {
+                println!("warning: {warning}");
+            }
+        }
+        println!(
+            "Manifest: {}",
+            real_output_root.join("manifest.json").display()
+        );
+    }
+    Ok(())
+}
+
+fn render_json(summary: &RenderSummary, output_root: &std::path::Path) -> serde_json::Value {
+    json!({
+        "rendered": summary.rendered,
+        "skipped": summary.skipped,
+        "warnings": summary.warnings,
+        "output_root": output_root,
+        "outputs": summary.manifest.outputs.iter().map(|output| {
+            json!({
+                "path": output.path,
+                "width": output.width,
+                "height": output.height,
+                "blake3": output.blake3,
+                "kind": output.kind,
+                "slide": output.slide,
+                "warnings": output.warnings,
+            })
+        }).collect::<Vec<_>>(),
+    })
+}
+
+fn filter_plan(plan: &mut storegen_core::model::Plan, args: &RenderArgs) -> Result<()> {
+    let platform = args.platform.as_deref().map(Platform::parse).transpose()?;
+    let locale = args.locale.as_deref();
+    if let Some(platform) = platform {
+        plan.jobs.retain(|job| job.platform == platform);
+    }
+    if let Some(device) = &args.device {
+        plan.jobs
+            .retain(|job| job.device.eq_ignore_ascii_case(device));
+    }
+    if let Some(locale) = locale {
+        plan.jobs
+            .retain(|job| job.locale.as_str().eq_ignore_ascii_case(locale));
+    }
+    if !args.only.is_empty() {
+        plan.jobs.retain(|job| {
+            args.only
+                .iter()
+                .any(|id| id.eq_ignore_ascii_case(&job.slide.id))
+        });
+    }
+    Ok(())
+}
+
+fn run_validate(args: ValidateArgs, json_output: bool) -> Result<()> {
+    let project = Project::load(&args.project)?;
+    let plan = project.plan()?;
+    let output_root = args.out.clone().unwrap_or_else(|| project.output_root());
+    let manifest = Manifest::load(&output_root.join("manifest.json"))?;
+    let report = validate_project(
+        &project,
+        &plan,
+        &output_root,
+        manifest.as_ref(),
+        args.strict,
+    )?;
+    if json_output {
+        println!(
+            "{}",
+            json!({"ok": report.ok(args.strict), "report": report})
+        );
+    } else {
+        for issue in &report.issues {
+            let label = match issue.severity {
+                storegen_core::validation::Severity::Error => "error",
+                storegen_core::validation::Severity::Warning => "warning",
+            };
+            let path = issue
+                .path
+                .as_deref()
+                .map(|path| format!(" ({path})"))
+                .unwrap_or_default();
+            println!("{label} [{}] {}{}", issue.code, issue.message, path);
+        }
+        println!("{}", report.summary());
+    }
+    if report.ok(args.strict) {
+        Ok(())
+    } else {
+        Err(Error::Message(format!(
+            "validation failed with {} error(s) and {} warning(s)",
+            report.errors, report.warnings
+        )))
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct DoctorReport {
+    ok: bool,
+    version: &'static str,
+    repository: &'static str,
+    website: &'static str,
+    rune_rev: &'static str,
+    os: &'static str,
+    arch: &'static str,
+    rust_version: &'static str,
+    gpu: String,
+    fonts: &'static str,
+    network: bool,
+    telemetry: bool,
+    presets_version: String,
+    presets_updated: String,
+    preset_age_days: Option<i64>,
+    project: Option<serde_json::Value>,
+}
+
+fn run_doctor(args: DoctorArgs, json_output: bool) -> Result<()> {
+    let gpu = match RuneRenderer::new() {
+        Ok(_) => "headless Metal/wgpu device ready".to_string(),
+        Err(error) => format!("unavailable: {error}"),
+    };
+    let presets = storegen_core::preset::Presets::builtin()?;
+    let project = if args.project.join("project.toml").is_file() || args.project.is_file() {
+        let project = Project::load(&args.project)?;
+        let plan = project.plan()?;
+        Some(json!({
+            "path": project.root,
+            "name": project.config.project.name,
+            "slides": project.config.slides.len(),
+            "jobs": plan.jobs.len(),
+            "output": project.output_root(),
+            "output_writable": output_writable(&project),
+        }))
+    } else {
+        None
+    };
+    let report = DoctorReport {
+        ok: !gpu.starts_with("unavailable"),
+        version: env!("CARGO_PKG_VERSION"),
+        repository: "https://github.com/awbuilds/storegen",
+        website: "https://awbuilds.github.io/storegen/",
+        rune_rev: storegen_templates::RUNE_REV,
+        os: std::env::consts::OS,
+        arch: std::env::consts::ARCH,
+        rust_version: env!("CARGO_PKG_RUST_VERSION"),
+        gpu,
+        fonts: "Inter (embedded in Rune, SIL OFL 1.1)",
+        network: false,
+        telemetry: false,
+        presets_version: presets.version.clone(),
+        presets_updated: presets.updated.clone(),
+        preset_age_days: presets.age_days(),
+        project,
+    };
+    if json_output {
+        println!("{}", json!({"ok": report.ok, "doctor": report}));
+    } else {
+        println!(
+            "Storegen {} (Rune {})",
+            report.version,
+            &report.rune_rev[..12]
+        );
+        println!("Website: {}", report.website);
+        println!("Platform: {} {}", report.os, report.arch);
+        println!("GPU: {}", report.gpu);
+        println!("Fonts: {}", report.fonts);
+        println!(
+            "Network: {}  Telemetry: {}",
+            report.network, report.telemetry
+        );
+        println!(
+            "Presets: {} (updated {})",
+            report.presets_version, report.presets_updated
+        );
+        if let Some(days) = report.preset_age_days {
+            println!("Preset age: {days} day(s)");
+            if days > 120 {
+                println!(
+                    "warning: preset definitions are more than 120 days old; check store requirements"
+                );
+            }
+        }
+        if let Some(project) = &report.project {
+            println!("Project: {}", project);
+        }
+    }
+    if report.ok {
+        Ok(())
+    } else {
+        Err(Error::Message(
+            "doctor found a blocking environment problem".to_string(),
+        ))
+    }
+}
+
+fn output_writable(project: &Project) -> bool {
+    let root = project.output_root();
+    let probe = root.join(".storegen-write-test");
+    let result = std::fs::create_dir_all(&root).and_then(|_| std::fs::write(&probe, b"ok"));
+    let _ = std::fs::remove_file(&probe);
+    result.is_ok()
+}

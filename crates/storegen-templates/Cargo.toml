@@ -1,0 +1,18 @@
+[package]
+name = "storegen-templates"
+description = "Built-in Storegen templates and the Rune offscreen renderer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+storegen-core.workspace = true
+rune.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
