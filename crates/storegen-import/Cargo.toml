@@ -1,0 +1,18 @@
+[package]
+name = "storegen-import"
+description = "Import legacy app-store-screenshots.json decks into Storegen projects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+storegen-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

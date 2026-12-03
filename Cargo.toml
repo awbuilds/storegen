@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/storegen-core",
+    "crates/storegen-import",
+    "crates/storegen-templates",
+    "crates/storegen-app",
+    "crates/storegen-cli",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/awbuilds/storegen"
+homepage = "https://awbuilds.github.io/storegen/"
+authors = ["awbuilds"]
+readme = "README.md"
+
+[workspace.dependencies]
+storegen-core = { path = "crates/storegen-core", version = "0.0.1" }
+storegen-import = { path = "crates/storegen-import", version = "0.0.1" }
+storegen-templates = { path = "crates/storegen-templates", version = "0.0.1" }
+storegen-app = { path = "crates/storegen-app", version = "0.0.1" }
+
+rune = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+
+anyhow = "1.0"
+assert_cmd = "2.0"
+blake3 = "1.5"
+clap = { version = "4.5", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+predicates = "3.1"
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tempfile = "3.13"
+thiserror = "2.0"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ttf-parser = "0.25"
+walkdir = "2.5"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+panic = "unwind"
+
+# Rune is pre-release and pins patched versions of a few crates. Every patch must
+# point at the same revision as the Rune dependency itself.
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db" }
