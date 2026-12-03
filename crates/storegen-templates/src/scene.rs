@@ -314,6 +314,17 @@ fn load_image(path: &Path, job: &RenderJob, warnings: &mut Vec<String>) -> Resul
             message: "input image is larger than 64 MB".to_string(),
         });
     }
+    let header = storegen_core::imageinfo::inspect(path)?;
+    let pixels = header.width as u64 * header.height as u64;
+    if header.width > 12_000 || header.height > 12_000 || pixels > 64_000_000 {
+        return Err(Error::Image {
+            path: path.to_path_buf(),
+            message: format!(
+                "image is {}x{}; the maximum is 12000px per side and 64 megapixels",
+                header.width, header.height
+            ),
+        });
+    }
     let image = image::open(path).map_err(|source| Error::Image {
         path: path.to_path_buf(),
         message: source.to_string(),
