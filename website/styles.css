@@ -234,6 +234,8 @@ p code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; ba
 .docs-hero { padding: 68px 0 36px; border-bottom: 1px solid var(--line); }
 .docs-hero h1 { font-size: clamp(38px, 5.2vw, 62px); }
 .docs-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 54px; padding: 48px 0 90px; }
+.docs-layout > * { min-width: 0; }
+.docs-body { min-width: 0; }
 .docs-nav { position: sticky; top: 94px; align-self: start; display: grid; gap: 5px; }
 .docs-nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted-2); text-decoration: none; font-size: 13px; }
 .docs-nav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
@@ -249,7 +251,10 @@ p code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; ba
 .docs-body a:hover { text-decoration: underline; }
 .docs-body .code-panel { margin: 18px 0; }
 .docs-body .callout { margin: 18px 0; padding: 15px 17px; border-left: 2px solid var(--accent); background: rgba(57, 208, 255, 0.06); border-radius: 0 10px 10px 0; color: var(--muted); font-size: 13.5px; }
-.docs-body table { margin: 18px 0; }
+.docs-body table { margin: 18px 0; min-width: 0; }
+.docs-body .table-wrap { margin: 18px 0; }
+.docs-body .table-wrap table { margin: 0; }
+.docs-body .code-panel { min-width: 0; }
 .docs-body th, .docs-body td { font-size: 12.5px; }
 .docs-body :not(pre) > code { padding: 2px 5px; border: 1px solid var(--line); border-radius: 5px; background: rgba(255, 255, 255, 0.04); color: #bce7fb; font-size: 0.9em; }
 
