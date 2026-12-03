@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://awbuilds.github.io/storegen/docs.html
+    about: Installation, configuration, templates, presets, import, CI, and determinism.
+  - name: Security report
+    url: https://github.com/awbuilds/storegen/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue with an exploit.
+  - name: Discussions
+    url: https://github.com/awbuilds/storegen/discussions
+    about: Ask a question or share a deck layout.

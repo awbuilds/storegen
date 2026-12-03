@@ -1,0 +1,88 @@
+schema = 1
+version = "2026.12.1"
+updated = "2026-12-03"
+
+[[presets]]
+id = "ios-iphone-6.9-1320x2868"
+platform = "ios"
+device = "iphone-6.9"
+kind = "screenshot"
+label = "iPhone 6.9-inch"
+width = 1320
+height = 2868
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 3
+max_screenshots = 10
+store_folder = "APP_IPHONE_67"
+min_source_width = 320
+min_source_height = 568
+
+[[presets]]
+id = "ios-iphone-6.5-1242x2688"
+platform = "ios"
+device = "iphone-6.5"
+kind = "screenshot"
+label = "iPhone 6.5-inch"
+width = 1242
+height = 2688
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 3
+max_screenshots = 10
+store_folder = "APP_IPHONE_65"
+min_source_width = 320
+min_source_height = 568
+
+[[presets]]
+id = "ios-ipad-13-2064x2752"
+platform = "ios"
+device = "ipad-13"
+kind = "screenshot"
+label = "iPad 13-inch"
+width = 2064
+height = 2752
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 3
+max_screenshots = 10
+store_folder = "APP_IPAD_PRO_3GEN_129"
+min_source_width = 320
+min_source_height = 320
+
+[[presets]]
+id = "ios-feature-graphic-1024x500"
+platform = "ios"
+device = "feature-graphic"
+kind = "feature-graphic"
+label = "Marketing feature graphic"
+width = 1024
+height = 500
+format = "png"
+alpha = false
+max_bytes = 15728640
+min_screenshots = 0
+max_screenshots = 1
+store_folder = "featureGraphic.png"
+min_source_width = 0
+min_source_height = 0
+
+[[presets]]
+id = "ios-icon-1024x1024"
+platform = "ios"
+device = "icon"
+kind = "icon"
+label = "App Store icon"
+width = 1024
+height = 1024
+format = "png"
+alpha = true
+max_bytes = 1048576
+min_screenshots = 0
+max_screenshots = 1
+store_folder = "icon.png"
+min_source_width = 0
+min_source_height = 0

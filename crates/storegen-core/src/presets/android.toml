@@ -1,0 +1,105 @@
+schema = 1
+version = "2026.12.1"
+updated = "2026-12-03"
+
+[[presets]]
+id = "android-phone-1080x1920"
+platform = "android"
+device = "phone"
+kind = "screenshot"
+label = "Android phone"
+width = 1080
+height = 1920
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 2
+max_screenshots = 8
+store_folder = "phoneScreenshots"
+min_source_width = 320
+min_source_height = 568
+
+[[presets]]
+id = "android-phone-1440x2560"
+platform = "android"
+device = "phone-tall"
+kind = "screenshot"
+label = "Android phone (tall)"
+width = 1440
+height = 2560
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 2
+max_screenshots = 8
+store_folder = "phoneScreenshots"
+min_source_width = 320
+min_source_height = 568
+
+[[presets]]
+id = "android-tablet-7-1200x1920"
+platform = "android"
+device = "tablet-7"
+kind = "screenshot"
+label = "Android 7-inch tablet"
+width = 1200
+height = 1920
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 1
+max_screenshots = 8
+store_folder = "sevenInchScreenshots"
+min_source_width = 320
+min_source_height = 320
+
+[[presets]]
+id = "android-tablet-10-1600x2560"
+platform = "android"
+device = "tablet-10"
+kind = "screenshot"
+label = "Android 10-inch tablet"
+width = 1600
+height = 2560
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 1
+max_screenshots = 8
+store_folder = "tenInchScreenshots"
+min_source_width = 320
+min_source_height = 320
+
+[[presets]]
+id = "android-feature-graphic-1024x500"
+platform = "android"
+device = "feature-graphic"
+kind = "feature-graphic"
+label = "Google Play feature graphic"
+width = 1024
+height = 500
+format = "png"
+alpha = false
+max_bytes = 15728640
+min_screenshots = 0
+max_screenshots = 1
+store_folder = "featureGraphic.png"
+min_source_width = 0
+min_source_height = 0
+
+[[presets]]
+id = "android-icon-512x512"
+platform = "android"
+device = "icon"
+kind = "icon"
+label = "Google Play app icon"
+width = 512
+height = 512
+format = "png"
+alpha = true
+max_bytes = 1048576
+min_screenshots = 0
+max_screenshots = 1
+store_folder = "icon.png"
+min_source_width = 0
+min_source_height = 0

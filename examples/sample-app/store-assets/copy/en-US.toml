@@ -1,0 +1,44 @@
+[home]
+label = "SEE EVERY SIGNAL"
+headline = "Know what your\nnetwork is doing."
+subheadline = "Live latency, jitter, loss, and DNS — in one calm view."
+
+[insights]
+label = "INSIGHTS"
+headline = "Trends you can\nact on."
+subheadline = "Turn raw measurements into a clear story."
+
+[history]
+label = "HISTORY"
+headline = "Prove what\nchanged."
+subheadline = "Every session, kept and searchable."
+
+[network]
+label = "LIVE CHECK"
+headline = "A faster route,\nfound."
+subheadline = "Compare resolvers and keep the winner."
+
+[compare]
+label = "COMPARE"
+headline = "Two views.\nOne truth."
+subheadline = "Hold a baseline while the network moves."
+
+[settings]
+label = "YOUR SETUP"
+headline = "Sensible defaults,\nhonest controls."
+subheadline = "Tune what matters, ignore what does not."
+
+[sync]
+label = "CONTINUITY"
+headline = "One canvas,\nend to end."
+subheadline = "A deck that reads as a single story."
+
+[privacy]
+label = "PRIVACY"
+headline = "Local first.\nNo account."
+subheadline = "Your measurements stay on your device. No telemetry, no network calls."
+
+[feature]
+label = "STOREGEN SAMPLE"
+headline = "Native assets,\nwithout the browser."
+subheadline = "Rendered by Storegen with Rune."

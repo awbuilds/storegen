@@ -1,0 +1,285 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Storegen docs — install, configure, render, validate</title>
+  <meta name="description" content="Storegen documentation: installation, project configuration, templates, presets, import, CLI reference, CI, determinism, and roadmap." />
+  <meta name="theme-color" content="#070b14" />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="./assets/Inter-Variable.ttf" as="font" type="font/ttf" crossorigin />
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="./styles.css" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Storegen docs" />
+  <meta property="og:description" content="Install, configure, render, validate, and ship store assets with Storegen." />
+  <meta property="og:image" content="https://awbuilds.github.io/storegen/assets/og.png" />
+</head>
+<body>
+  <a class="skip" href="#docs">Skip to docs</a>
+  <header class="site-header" id="top">
+    <div class="wrap nav">
+      <a class="brand" href="./" aria-label="Storegen home"><img src="./assets/logo.svg" alt="" width="30" height="30" /><span>storegen</span></a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html#features">Features</a>
+        <a href="./index.html#gallery">Gallery</a>
+        <a href="./index.html#workflow">Workflow</a>
+        <a href="./">Home</a>
+        <a href="./docs.html">Docs</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="button ghost" href="https://github.com/awbuilds/storegen">GitHub</a>
+        <a class="button primary" href="#quickstart">Quick start</a>
+        <button class="button menu-button" id="menu" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+      </div>
+    </div>
+    <nav class="wrap nav-links" id="mobile-nav" aria-label="Mobile" hidden>
+      <a href="./index.html#features">Features</a>
+      <a href="./index.html#gallery">Gallery</a>
+      <a href="https://github.com/awbuilds/storegen">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="docs">
+    <section class="docs-hero">
+      <div class="wrap">
+        <p class="eyebrow"><span class="dot"></span> v0.0.1 · CLI + renderer · MIT</p>
+        <h1>Documentation</h1>
+        <p class="lede">Everything needed to go from an empty folder to validated store assets — and to keep the pipeline honest in CI.</p>
+      </div>
+    </section>
+
+    <div class="wrap docs-layout">
+      <nav class="docs-nav" aria-label="Documentation">
+        <span class="group">Getting started</span>
+        <a href="#quickstart">Quick start</a>
+        <a href="#install">Install</a>
+        <a href="#first-project">First project</a>
+        <span class="group">Reference</span>
+        <a href="#cli">CLI</a>
+        <a href="#configuration">Configuration</a>
+        <a href="#copy">Copy &amp; locales</a>
+        <a href="#templates">Templates</a>
+        <a href="#presets">Presets &amp; output</a>
+        <a href="#import">Import</a>
+        <a href="#validation">Validation</a>
+        <span class="group">Operations</span>
+        <a href="#ci">CI</a>
+        <a href="#determinism">Determinism</a>
+        <a href="#security">Security</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+
+      <article class="docs-body">
+        <h2 id="quickstart">Quick start</h2>
+        <p>Storegen 0.0.1 is a native CLI and renderer. It builds a deck from one <code>project.toml</code>, renders it with Rune’s offscreen GPU path, and validates the result against versioned store presets.</p>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>terminal</span><button class="copy" data-copy="storegen init &quot;My App&quot;&#10;storegen render --project store-assets --verbose&#10;storegen validate --project store-assets --strict">copy</button></div>
+<pre><span class="g">$</span> storegen init <span class="v">"My App"</span>
+<span class="g">$</span> storegen render <span class="a">--project</span> store-assets <span class="a">--verbose</span>
+<span class="g">$</span> storegen validate <span class="a">--project</span> store-assets <span class="a">--strict</span></pre>
+        </div>
+        <p>The sample deck under <code>examples/sample-app</code> is a complete, synthetic reference with three locales, two Android devices, an iPhone preset, a feature graphic, and an icon.</p>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>verify the public sample</span></div>
+<pre><span class="g">$</span> git clone https://github.com/awbuilds/storegen.git
+<span class="g">$</span> cd storegen
+<span class="g">$</span> cargo run <span class="a">-p</span> storegen-cli <span class="a">--</span> render <span class="a">--project</span> examples/sample-app/store-assets <span class="a">--out</span> target/sample-check <span class="a">--force</span>
+<span class="g">$</span> cargo run <span class="a">-p</span> storegen-cli <span class="a">--</span> validate <span class="a">--project</span> examples/sample-app/store-assets <span class="a">--out</span> target/sample-check <span class="a">--strict</span></pre>
+        </div>
+
+        <h2 id="install">Install</h2>
+        <p>Storegen requires Rust <strong>1.99.1</strong> (the pinned Rune toolchain). Build-from-source is the first-class path while Rune is pre-release.</p>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>install from GitHub</span></div>
+<pre><span class="g">$</span> rustup toolchain install <span class="v">1.99.1</span>
+<span class="g">$</span> cargo install <span class="a">--git</span> https://github.com/awbuilds/storegen.git storegen-cli</pre>
+        </div>
+        <p>From a checkout, use <code>cargo build --release -p storegen-cli</code>. The binary lives at <code>target/release/storegen</code>. Rune is pinned to the revision recorded in the workspace <code>Cargo.toml</code>; do not bump it casually.</p>
+        <div class="callout"><strong>Platforms.</strong> macOS on Apple silicon is the reference platform. Linux and Windows use Rune’s wgpu backends. Headless rendering needs a working GPU or software Vulkan adapter; run <code>storegen doctor</code> first.</div>
+
+        <h2 id="first-project">Your first project</h2>
+        <p><code>storegen init</code> creates a self-contained folder with an owned placeholder screenshot so the first render works immediately:</p>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>project layout</span></div>
+<pre class="tree">store-assets/
+├── project.toml          brand, platforms, slides
+├── copy/
+│   └── en-US.toml        localized strings
+├── screenshots/
+│   └── android/phone/en-US/home.png
+├── frames/               optional device-frame overrides
+├── templates/            optional style overrides
+└── out/                  generated assets + manifest.json</pre>
+        </div>
+        <p>Keep this folder in the app’s own repository. The public Storegen repo should never receive app screenshots, brand files, credentials, or private copy.</p>
+
+        <h2 id="cli">CLI reference</h2>
+        <table>
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>storegen init &lt;name&gt;</code></td><td>Scaffold <code>store-assets/</code> with a working sample deck. <code>--dir</code>, <code>--package</code>, <code>--force</code>.</td></tr>
+            <tr><td><code>storegen import &lt;json&gt;</code></td><td>Migrate a legacy <code>app-store-screenshots.json</code>. Copies screenshots and reports unmapped fields.</td></tr>
+            <tr><td><code>storegen render</code></td><td>Render every planned asset. Filters: <code>--platform</code>, <code>--device</code>, <code>--locale</code>, <code>--only</code>. Output: <code>--out</code>. Cache: <code>--force</code>.</td></tr>
+            <tr><td><code>storegen render --check</code></td><td>Render into a temporary directory and compare hashes with the committed manifest. Exit 1 on drift.</td></tr>
+            <tr><td><code>storegen validate --strict</code></td><td>Validate dimensions, alpha, file size, deck counts, copy, contrast, manifest hashes. Warnings fail with <code>--strict</code>.</td></tr>
+            <tr><td><code>storegen preview</code></td><td>Open a read-only native Rune window for one slide. This is not the full editor.</td></tr>
+            <tr><td><code>storegen doctor</code></td><td>Report GPU availability, Rune revision, preset age, output writability, and project health.</td></tr>
+          </tbody>
+        </table>
+        <p>Add <code>--json</code> anywhere for one machine-readable object on stdout. Logs go to stderr. Exit code 0 means success; nonzero means config, render, or validation failure. A caught internal panic exits nonzero with a clean message.</p>
+
+        <h2 id="configuration">Configuration</h2>
+        <p>The project file has four main sections: project metadata, brand tokens, platforms, and slides. Paths are relative to the folder containing <code>project.toml</code>.</p>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>project.toml</span><button class="copy" data-copy="schema = 1&#10;&#10;[project]&#10;name = &quot;My App&quot;&#10;package = &quot;dev.example.myapp&quot;&#10;output = &quot;out&quot;&#10;output_layout = &quot;gpp&quot;&#10;default_locale = &quot;en-US&quot;&#10;&#10;[brand]&#10;primary = &quot;#0b0f14&quot;&#10;accent = &quot;#39d0ff&quot;&#10;background = &quot;#070b14&quot;&#10;text = &quot;#f7faff&quot;&#10;muted = &quot;#9aa8bc&quot;&#10;&#10;[platform.android]&#10;enabled = true&#10;devices = [&quot;phone&quot;]&#10;locales = [&quot;en-US&quot;, &quot;de-DE&quot;]&#10;output_layout = &quot;gpp&quot;&#10;&#10;[[slides]]&#10;id = &quot;home&quot;&#10;template = &quot;hero&quot;&#10;screenshot = &quot;screenshots/{platform}/{device}/{locale}/home.png&quot;&#10;headline = &quot;home.headline&quot;&#10;subheadline = &quot;home.subheadline&quot;">copy</button></div>
+<pre>schema = 1
+
+[project]
+name = <span class="v">"My App"</span>
+package = <span class="v">"dev.example.myapp"</span>
+output = <span class="v">"out"</span>
+output_layout = <span class="v">"gpp"</span>
+default_locale = <span class="v">"en-US"</span>
+
+[brand]
+primary = <span class="v">"#0b0f14"</span>
+accent = <span class="v">"#39d0ff"</span>
+background = <span class="v">"#070b14"</span>
+text = <span class="v">"#f7faff"</span>
+muted = <span class="v">"#9aa8bc"</span>
+
+[platform.android]
+enabled = true
+devices = [<span class="v">"phone"</span>]
+locales = [<span class="v">"en-US"</span>, <span class="v">"de-DE"</span>]
+output_layout = <span class="v">"gpp"</span>
+
+[[slides]]
+id = <span class="v">"home"</span>
+template = <span class="v">"hero"</span>
+screenshot = <span class="v">"screenshots/{platform}/{device}/{locale}/home.png"</span>
+headline = <span class="v">"home.headline"</span>
+subheadline = <span class="v">"home.subheadline"</span></pre>
+        </div>
+        <p>Screenshot paths support <code>{platform}</code>, <code>{device}</code>, <code>{locale}</code>, <code>{slide}</code>, and <code>{id}</code>. Locale fallback is exact tag → language → project default → English. If a localized screenshot is missing, the default locale is tried before validation fails.</p>
+        <p>Slides can be filtered with <code>platforms</code>, <code>devices</code>, and <code>locales</code>. A slide with <code>template = "icon"</code> or <code>"feature-graphic"</code> is a special asset, not a screenshot in the deck.</p>
+
+        <h2 id="copy">Copy &amp; locales</h2>
+        <p>Copy files are TOML tables flattened into dotted keys. A slide’s <code>headline</code> can be a key or a literal string; a literal contains whitespace or punctuation.</p>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>copy/en-US.toml</span></div>
+<pre>[home]
+label = <span class="v">"SEE EVERY SIGNAL"</span>
+headline = <span class="v">"Know what your\nnetwork is doing."</span>
+subheadline = <span class="v">"Live latency, jitter, loss, and DNS."</span></pre>
+        </div>
+        <p>Validation reports missing keys, missing locale files, and translations that grow more than 40% over the default language. RTL locales are laid out right-to-left and shaped by Rune’s text stack.</p>
+
+        <h2 id="templates">Templates</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Use it for</th></tr></thead>
+          <tbody>
+            <tr><td><code>hero</code></td><td>Copy above a large device. The default workhorse.</td></tr>
+            <tr><td><code>tilt</code></td><td>Angled device with an accent glow and shadow.</td></tr>
+            <tr><td><code>split</code></td><td>Copy on one side, device on the other; mirrors for RTL.</td></tr>
+            <tr><td><code>full-bleed</code></td><td>Screenshot fills the frame with a scrim and overlay copy.</td></tr>
+            <tr><td><code>feature-grid</code></td><td>Two screenshots / devices in one frame.</td></tr>
+            <tr><td><code>text-only</code></td><td>Typographic quote or privacy promise with no device.</td></tr>
+            <tr><td><code>connected-canvas</code></td><td>A deck that reads as one continuous background story.</td></tr>
+            <tr><td><code>feature-graphic</code></td><td>1024×500 Play feature graphic.</td></tr>
+            <tr><td><code>icon</code></td><td>512×512 Play icon or 1024×1024 App Store icon.</td></tr>
+          </tbody>
+        </table>
+        <p>Legacy layout names import into the closest template: <code>device-top</code> and <code>device-bottom</code> become <code>hero</code> with layout overrides, <code>two-devices</code> becomes <code>feature-grid</code>, and <code>no-device</code> becomes <code>text-only</code>.</p>
+        <p>Device frames are drawn programmatically (bezel, rim, notch/island, shadow, reflection). No third-party frame assets are bundled. App-specific frame images can be added later as a project override.</p>
+
+        <h2 id="presets">Presets &amp; output layouts</h2>
+        <p>Presets are embedded TOML definitions in <code>crates/storegen-core/src/presets/</code>, versioned and dated. A project can override them with a local <code>presets/*.toml</code> directory. <code>storegen doctor</code> reports preset age.</p>
+        <table>
+          <thead><tr><th>Layout</th><th>Paths</th></tr></thead>
+          <tbody>
+            <tr><td><code>generic</code></td><td><code>out/&lt;platform&gt;/&lt;device&gt;/&lt;locale&gt;/01-home.png</code>, plus feature/icon assets.</td></tr>
+            <tr><td><code>gpp</code></td><td><code>out/&lt;locale&gt;/graphics/phoneScreenshots/01.png</code>, <code>sevenInchScreenshots</code>, <code>tenInchScreenshots</code>, <code>featureGraphic.png</code>, <code>icon.png</code>.</td></tr>
+            <tr><td><code>fastlane</code></td><td><code>out/&lt;locale&gt;/images/phoneScreenshots/01.png</code>, <code>featureGraphic.png</code>, <code>icon.png</code>.</td></tr>
+          </tbody>
+        </table>
+        <p>Set the output base with <code>[project].output</code> or <code>--out</code>. For GPP, point it at <code>src/main/play/listings</code>; for Fastlane Android, at <code>fastlane/metadata/android</code>. A platform can override the project layout with <code>output_layout</code>.</p>
+
+        <h2 id="import">Import a legacy deck</h2>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>migrate</span></div>
+<pre><span class="g">$</span> storegen import path/to/app-store-screenshots.json <span class="a">--out</span> store-assets
+<span class="g">$</span> storegen render <span class="a">--project</span> store-assets
+<span class="g">$</span> storegen validate <span class="a">--project</span> store-assets</pre>
+        </div>
+        <p>The importer handles schema v1/v2, per-device decks, localized copy, primary and secondary screenshots, connected-canvas flags, app icons, and legacy transform rectangles. It copies screenshots into the new project and reports every field it cannot represent — it never silently drops data.</p>
+        <div class="callout"><strong>Visual equivalence, not pixel identity.</strong> Text is re-laid out with Rune instead of HTML, so imported decks are visually equivalent rather than byte-identical to the old browser export. Transform rectangles are preserved as layout overrides where possible.</div>
+
+        <h2 id="validation">Validation</h2>
+        <p><code>storegen validate</code> checks the plan and the rendered files. Errors include wrong dimensions, alpha where forbidden, wrong format, file size, too many or too few screenshots, missing copy, missing outputs, and manifest hash drift. Warnings cover low contrast, unused screenshots, duplicate assets, long translations, and renderer-reported text overflow.</p>
+        <p>Use <code>--strict</code> in CI to turn warnings into failures. Presets are a convenience, not a substitute for the stores’ published requirements.</p>
+
+        <h2 id="ci">CI</h2>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>.github/workflows/assets.yml</span></div>
+<pre><span class="a">name:</span> store-assets
+<span class="a">on:</span> [pull_request]
+<span class="a">jobs:</span>
+  <span class="a">render:</span>
+    <span class="a">runs-on:</span> macos-latest
+    <span class="a">steps:</span>
+      - <span class="a">uses:</span> actions/checkout@v4
+      - <span class="a">uses:</span> dtolnay/rust-toolchain@1.99.1
+      - <span class="a">run:</span> cargo run -p storegen-cli -- render --project store-assets --check
+      - <span class="a">run:</span> cargo run -p storegen-cli -- validate --project store-assets --strict</pre>
+        </div>
+        <p>Commit <code>out/manifest.json</code> alongside the assets. <code>render --check</code> renders into a temporary directory, compares hashes, and never rewrites the committed outputs when the check fails.</p>
+
+        <h2 id="determinism">Determinism &amp; cache</h2>
+        <ul>
+          <li>Fixed fonts (Rune’s embedded Inter with system script fallback), fixed clock, no animation, no network.</li>
+          <li>Output PNG/JPEG bytes are hashed with BLAKE3 and recorded in <code>out/manifest.json</code>.</li>
+          <li>The incremental cache keys on config, copy, brand, preset, layout, template version, and source image bytes. Use <code>--force</code> when changing code that the version constant does not cover.</li>
+          <li><code>SOURCE_DATE_EPOCH</code> can pin the manifest timestamp; image hashes are the stable check.</li>
+          <li>Same inputs are byte-identical on the same OS, GPU backend, driver, and Rune revision. Cross-platform output may differ; the manifest records what was produced.</li>
+        </ul>
+
+        <h2 id="security">Security &amp; crash safety</h2>
+        <p>Storegen performs no telemetry and makes no network requests at runtime. It reads local TOML, PNG, and JPEG files and writes local outputs.</p>
+        <p>Library code returns <code>Result</code> instead of panicking on bad input. The CLI installs a panic hook, catches unwinds at command and renderer boundaries, and exits nonzero with a readable message. Image size, count, and path traversal limits are enforced; writes are atomic.</p>
+        <p>Report vulnerabilities privately following <a href="https://github.com/awbuilds/storegen/blob/main/SECURITY.md">SECURITY.md</a>. Do not open a public issue with a working exploit.</p>
+
+        <h2 id="roadmap">Roadmap &amp; limits in 0.0.1</h2>
+        <ul>
+          <li><strong>Included:</strong> CLI, nine templates, presets, import, validation, GPP/Fastlane/generic layouts, incremental cache, read-only Rune preview, sample app, CI, MIT release skeleton.</li>
+          <li><strong>Next (v0.1.0):</strong> full Rune editor — deck list, canvas, inspector, drag reorder, inline copy editing, autosave, undo/redo, render queue, validation panel.</li>
+          <li><strong>Later:</strong> adb screenshot capture, optional Play Developer API upload, promo frames, multi-app library.</li>
+          <li><strong>Not in scope:</strong> a general image editor, freeform vector design, store listing management, pricing, or upload credentials in the public repo.</li>
+        </ul>
+        <p>Version 0.0.1 is intentionally a small, honest foundation: one renderer, one config, one validation path, and no browser. See the <a href="https://github.com/awbuilds/storegen/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">contributing guide</a>.</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="./" aria-label="Storegen home"><img src="./assets/logo.svg" alt="" width="26" height="26" /><span>storegen</span></a>
+          <small>Native store assets. No browser, no telemetry, no network.</small>
+        </div>
+        <div class="footer-links">
+          <a href="./">Home</a>
+          <a href="https://github.com/awbuilds/storegen">GitHub</a>
+          <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://github.com/awbuilds/storegen/blob/main/LICENSE">MIT License</a>
+        </div>
+      </div>
+      <small>© 2026 awbuilds · Storegen v0.0.1 · Built with Rust and Rune</small>
+    </div>
+  </footer>
+  <script src="./app.js" defer></script>
+</body>
+</html>

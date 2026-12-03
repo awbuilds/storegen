@@ -1,0 +1,349 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Storegen — store assets without the browser</title>
+  <meta name="description" content="Storegen is a native, deterministic generator for Google Play and App Store screenshots, feature graphics, and icons. Rust + Rune. MIT. Offline by default." />
+  <meta name="theme-color" content="#070b14" />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="./assets/Inter-Variable.ttf" as="font" type="font/ttf" crossorigin />
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="./styles.css" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Storegen — store assets without the browser" />
+  <meta property="og:description" content="Native, deterministic marketing assets for Google Play and the App Store. Built with Rust + Rune." />
+  <meta property="og:image" content="https://awbuilds.github.io/storegen/assets/og.png" />
+  <meta property="og:url" content="https://awbuilds.github.io/storegen/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Storegen — store assets without the browser" />
+  <meta name="twitter:description" content="Native, deterministic marketing assets for Google Play and the App Store. Built with Rust + Rune." />
+  <meta name="twitter:image" content="https://awbuilds.github.io/storegen/assets/og.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Storegen",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux, Windows",
+      "description": "Native, deterministic store asset generator for Google Play and the App Store.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/license/mit",
+      "codeRepository": "https://github.com/awbuilds/storegen",
+      "url": "https://awbuilds.github.io/storegen/"
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap nav">
+      <a class="brand" href="./" aria-label="Storegen home">
+        <img src="./assets/logo.svg" alt="" width="30" height="30" />
+        <span>storegen</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#templates">Templates</a>
+        <a href="./docs.html">Docs</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="button ghost" href="https://github.com/awbuilds/storegen">GitHub</a>
+        <a class="button primary" href="#quickstart">Get started</a>
+        <button class="button menu-button" id="menu" aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+      </div>
+    </div>
+    <nav class="wrap nav-links" id="mobile-nav" aria-label="Mobile" hidden style="display:none">
+      <a href="#features">Features</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#workflow">Workflow</a>
+      <a href="./docs.html">Docs</a>
+      <a href="https://github.com/awbuilds/storegen">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow"><span class="dot"></span> v0.0.1 <span class="chip">MIT</span> Rust + Rune</p>
+          <h1>Store screenshots,<br /><span class="gradient">without the browser.</span></h1>
+          <p class="lede">
+            One native renderer for Google Play and the App Store. Describe your deck in TOML,
+            drop in screenshots, and get deterministic PNG or JPEG assets — in a batch, in CI,
+            or from a native preview.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#quickstart">
+              Quick start
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="button" href="./docs.html">Read the docs</a>
+          </div>
+          <div class="install">
+            <span aria-hidden="true">$</span>
+            <code>cargo install --git https://github.com/awbuilds/storegen.git<br />&nbsp;&nbsp;storegen-cli</code>
+            <button class="copy" data-copy="cargo install --git https://github.com/awbuilds/storegen.git storegen-cli">copy</button>
+          </div>
+          <ul class="hero-meta">
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5 6.2 12 13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> No Node</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5 6.2 12 13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> No Chromium</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5 6.2 12 13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> No network calls</li>
+            <li><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5 6.2 12 13 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> GPP + Fastlane layouts</li>
+          </ul>
+        </div>
+        <div class="hero-visual" aria-label="Rendered sample screenshots">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <figure class="hero-shot one">
+            <img src="./assets/gallery/home.png" alt="Storegen sample screenshot: a latency app overview with a live chart and device frame." width="540" height="960" fetchpriority="high" />
+          </figure>
+          <figure class="hero-shot two">
+            <img src="./assets/gallery/compare.png" alt="Storegen sample screenshot: two device frames comparing app views." width="540" height="960" />
+          </figure>
+          <div class="float a"><span>30 assets</span> · under 60s</div>
+          <div class="float b"><span>validated</span> · before upload</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="strip" aria-label="Capabilities">
+      <div class="wrap strip-inner">
+        <span><strong>native</strong> Rune renderer</span><span class="sep">/</span>
+        <span><strong>deterministic</strong> inputs → outputs</span><span class="sep">/</span>
+        <span><strong>offline</strong> by default</span><span class="sep">/</span>
+        <span><strong>9</strong> built-in templates</span><span class="sep">/</span>
+        <span><strong>MIT</strong> open source</span>
+      </div>
+    </div>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Why Storegen</p>
+            <h2>One renderer. Every store deck.</h2>
+          </div>
+          <p>Stop copying a Next.js editor into every app. Keep the deck, copy, and screenshots in the app repo; keep the renderer here.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            <h3>Headless GPU rendering</h3>
+            <p>Rune draws through an offscreen path with no window, no Chromium, and no display server. Batch jobs stay fast and repeatable.</p>
+          </article>
+          <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            <h3>Store-correct presets</h3>
+            <p>Versioned phone, tablet, feature-graphic, and icon sizes for Google Play and Apple, with dimensions, alpha, and file-size validation.</p>
+          </article>
+          <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <h3>Deterministic by design</h3>
+            <p>Fixed fonts, fixed time, no animations, and content hashes in the manifest. Same inputs produce the same assets on the same platform.</p>
+          </article>
+          <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V5h6l3 4h5v10H5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+            <h3>Import the old decks</h3>
+            <p>Point <code>storegen import</code> at an existing <code>app-store-screenshots.json</code>. Screenshots are copied, copy is preserved, and unmapped fields are reported.</p>
+          </article>
+          <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="19" cy="17" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg></div>
+            <h3>CI-ready CLI</h3>
+            <p>Human and <code>--json</code> output, meaningful exit codes, incremental cache, and <code>render --check</code> for committed outputs.</p>
+          </article>
+          <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 3 8.1 7 10 4-1.9 7-5.6 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <h3>No surprises in CI</h3>
+            <p>No telemetry and no network access. Everything is local: inputs, fonts, presets, and output. Secrets and brand assets stay in your app repo.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tight" id="gallery">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Rendered by Storegen</p>
+            <h2>Real output, not a mockup.</h2>
+          </div>
+          <p>Every image below was generated from <code>examples/sample-app</code> with the same CLI you can run locally.</p>
+        </div>
+        <div class="gallery">
+          <figure class="shot reveal"><img src="./assets/gallery/home.png" alt="Latency dashboard sample screenshot" loading="lazy" width="540" height="960" /><span class="label">Hero</span></figure>
+          <figure class="shot reveal"><img src="./assets/gallery/insights.png" alt="Split template with charts" loading="lazy" width="540" height="960" /><span class="label">Split</span></figure>
+          <figure class="shot reveal"><img src="./assets/gallery/history.png" alt="Tilted device template" loading="lazy" width="540" height="960" /><span class="label">Tilt</span></figure>
+          <figure class="shot reveal"><img src="./assets/gallery/settings.png" alt="Light theme template" loading="lazy" width="540" height="960" /><span class="label">Light theme</span></figure>
+          <figure class="shot reveal"><img src="./assets/gallery/compare.png" alt="Two-device feature grid" loading="lazy" width="540" height="960" /><span class="label">Feature grid</span></figure>
+          <figure class="shot reveal"><img src="./assets/gallery/iphone-home.png" alt="iPhone preset render" loading="lazy" width="540" height="960" /><span class="label">iPhone 6.9″</span></figure>
+          <figure class="shot wide reveal"><img src="./assets/gallery/feature-graphic.png" alt="Google Play feature graphic" loading="lazy" width="1024" height="500" /><span class="label">Feature graphic · 1024×500</span></figure>
+          <figure class="shot reveal"><img src="./assets/gallery/sync.png" alt="Connected canvas template" loading="lazy" width="540" height="960" /><span class="label">Connected canvas</span></figure>
+        </div>
+        <p class="gallery-note">Synthetic sample content. No private app assets, screenshots, or brand files are included in this repository.</p>
+      </div>
+    </section>
+
+    <span id="quickstart" aria-hidden="true"></span>
+    <section class="section" id="workflow">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">The loop</p>
+            <h2>From folder to store in four steps.</h2>
+          </div>
+          <p>One project per app. Commit the deck, screenshots, and manifest. Render the same way locally and in CI.</p>
+        </div>
+        <div class="workflow">
+          <div class="steps reveal">
+            <div class="step"><span class="step-num">1</span><div><h3>Scaffold</h3><p><code>storegen init "My App"</code> creates a project with copy, screenshots, and a working sample deck.</p></div></div>
+            <div class="step"><span class="step-num">2</span><div><h3>Describe</h3><p>Set brand tokens and slides in <code>project.toml</code>; put translated strings in <code>copy/&lt;locale&gt;.toml</code>.</p></div></div>
+            <div class="step"><span class="step-num">3</span><div><h3>Render</h3><p><code>storegen render</code> writes the exact sizes into generic, GPP, or Fastlane layouts.</p></div></div>
+            <div class="step"><span class="step-num">4</span><div><h3>Validate</h3><p><code>storegen validate --strict</code> checks dimensions, alpha, counts, copy, contrast, hashes, and manifest drift.</p></div></div>
+          </div>
+          <div class="reveal">
+            <div class="code-panel">
+              <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>terminal</span><button class="copy" data-copy="storegen init &quot;My App&quot;&#10;storegen render --project store-assets --verbose&#10;storegen validate --project store-assets --strict">copy</button></div>
+<pre><span class="c"># scaffold and render a first deck</span>
+<span class="g">$</span> storegen init <span class="v">"My App"</span>
+<span class="g">$</span> storegen render <span class="a">--project</span> store-assets <span class="a">--verbose</span>
+
+<span class="c"># validate against the bundled store presets</span>
+<span class="g">$</span> storegen validate <span class="a">--project</span> store-assets <span class="a">--strict</span>
+0 error(s), 0 warning(s), 24 asset(s), 4 deck(s)
+
+<span class="c"># prove committed assets are fresh</span>
+<span class="g">$</span> storegen render <span class="a">--project</span> store-assets <span class="a">--check</span>
+render --check passed: 24 committed asset(s) match.
+</pre>
+            </div>
+            <div class="code-panel" style="margin-top:14px">
+              <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>output tree · GPP</span></div>
+<pre class="tree">store-assets/
+├── project.toml
+├── copy/          en-US.toml · de-DE.toml
+├── screenshots/   android/phone/en-US/...
+└── out/
+    ├── en-US/graphics/
+    │   ├── phoneScreenshots/01.png
+    │   ├── sevenInchScreenshots/01.png
+    │   ├── featureGraphic.png
+    │   └── icon.png
+    └── manifest.json</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tight" id="templates">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Built in</p>
+            <h2>Nine templates. Composable slots.</h2>
+          </div>
+          <p>Backgrounds, device frames, screenshots, copy, badges, and decoration are slots. App-specific overrides stay in the app repo.</p>
+        </div>
+        <div class="templates reveal">
+          <div class="template"><span>Hero</span><small>large device + copy</small></div>
+          <div class="template"><span>Tilt</span><small>angled device + glow</small></div>
+          <div class="template"><span>Split</span><small>copy left · device right</small></div>
+          <div class="template"><span>Full-bleed</span><small>screenshot + scrim</small></div>
+          <div class="template"><span>Feature grid</span><small>multiple screenshots</small></div>
+          <div class="template"><span>Text only</span><small>typographic quote</small></div>
+          <div class="template"><span>Connected canvas</span><small>one continuous story</small></div>
+          <div class="template"><span>Feature graphic</span><small>1024×500</small></div>
+          <div class="template"><span>Icon</span><small>512×512 · alpha</small></div>
+        </div>
+        <div style="margin-top:18px" class="reveal">
+          <a class="button" href="./docs.html#templates">Template reference</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="presets">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Store presets</p>
+            <h2>Correct by default.</h2>
+          </div>
+          <p>Presets are versioned, embedded for offline use, and overridable in a project. The store’s current rules remain the source of truth.</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table>
+            <thead><tr><th>Preset</th><th>Size</th><th>Format</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Android phone</strong></td><td>1080 × 1920</td><td>PNG / JPEG</td><td>no alpha · 9:16</td></tr>
+              <tr><td><strong>Android phone tall</strong></td><td>1440 × 2560</td><td>PNG / JPEG</td><td>no alpha · 9:16</td></tr>
+              <tr><td><strong>Android 7″</strong></td><td>1200 × 1920</td><td>PNG / JPEG</td><td>no alpha · 16:10</td></tr>
+              <tr><td><strong>Android 10″</strong></td><td>1600 × 2560</td><td>PNG / JPEG</td><td>no alpha · 16:10</td></tr>
+              <tr><td><strong>Play feature graphic</strong></td><td>1024 × 500</td><td>PNG / JPEG</td><td>no alpha</td></tr>
+              <tr><td><strong>Play icon</strong></td><td>512 × 512</td><td>32-bit PNG</td><td>alpha allowed</td></tr>
+              <tr><td><strong>iPhone 6.9″</strong></td><td>1320 × 2868</td><td>PNG / JPEG</td><td>no alpha</td></tr>
+              <tr><td><strong>iPad 13″</strong></td><td>2064 × 2752</td><td>PNG / JPEG</td><td>no alpha</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tight" id="docs">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Documentation</p>
+            <h2>Read the source of truth.</h2>
+          </div>
+          <p>Short guides, a complete CLI reference, and the project schema. The README is the fastest overview.</p>
+        </div>
+        <div class="docs-grid reveal">
+          <a class="doc-link" href="./docs.html#quickstart"><strong>Quick start</strong><span>Build, init, render, validate.</span></a>
+          <a class="doc-link" href="./docs.html#configuration"><strong>Configuration</strong><span>project.toml, copy, locales.</span></a>
+          <a class="doc-link" href="./docs.html#cli"><strong>CLI reference</strong><span>Every command and flag.</span></a>
+          <a class="doc-link" href="./docs.html#import"><strong>Import</strong><span>Migrate legacy decks.</span></a>
+          <a class="doc-link" href="./docs.html#ci"><strong>CI</strong><span>Render and check in Actions.</span></a>
+          <a class="doc-link" href="./docs.html#determinism"><strong>Determinism</strong><span>Hashes, cache, platforms.</span></a>
+          <a class="doc-link" href="./docs.html#roadmap"><strong>Roadmap</strong><span>What ships after 0.0.1.</span></a>
+          <a class="doc-link" href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md"><strong>Contributing</strong><span>MIT, issues, pull requests.</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" style="padding: 20px 0 96px">
+      <div class="cta-final reveal">
+        <p class="kicker">Start small</p>
+        <h2>Render your next deck once. Then never open the browser editor again.</h2>
+        <p>Storegen 0.0.1 is the open-source CLI and renderer. The native editor follows in v0.1.0.</p>
+        <a class="button primary" href="./docs.html#quickstart">Quick start</a>
+        <a class="button" href="https://github.com/awbuilds/storegen">Star on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="./" aria-label="Storegen home"><img src="./assets/logo.svg" alt="" width="26" height="26" /><span>storegen</span></a>
+          <small>Native store assets. No browser, no telemetry, no network.</small>
+        </div>
+        <div class="footer-links">
+          <a href="./docs.html">Docs</a>
+          <a href="https://github.com/awbuilds/storegen">GitHub</a>
+          <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://github.com/awbuilds/storegen/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/awbuilds/storegen/blob/main/LICENSE">MIT License</a>
+        </div>
+      </div>
+      <small>© 2026 awbuilds · Storegen v0.0.1 · Built with Rust and Rune · <a href="https://github.com/awbuilds/storegen/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></small>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+name: Feature request
+description: Propose a focused improvement to Storegen.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep the public core small. Storegen is not a general image editor; proposals should fit the config → render → validate pipeline.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the smallest useful change.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI
+        - Renderer/templates
+        - Presets/validation
+        - Import
+        - Editor/preview
+        - Docs/website
+        - CI/release
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This does not require private app assets or store credentials.
+          required: true
+        - label: I searched existing issues and the roadmap.
+          required: true

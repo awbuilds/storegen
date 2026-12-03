@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.rs text
+*.toml text
+*.md text
+*.html text
+*.css text
+*.js text
+*.yml text
+*.yaml text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.ico binary
