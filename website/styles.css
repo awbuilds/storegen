@@ -101,8 +101,9 @@ code, pre { font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monosp
 
 .hero { position: relative; padding: 86px 0 72px; overflow: clip; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.88fr); gap: 48px; align-items: center; }
+.hero-grid > * { min-width: 0; }
 h1, h2, h3 { letter-spacing: -0.045em; line-height: 1.03; text-wrap: balance; }
-h1 { margin: 0; font-size: clamp(42px, 4.8vw, 62px); font-weight: 800; }
+h1 { margin: 0; font-size: clamp(42px, 4.8vw, 62px); font-weight: 800; overflow-wrap: break-word; }
 .gradient { background: linear-gradient(100deg, var(--text) 10%, #a9e9ff 55%, var(--accent) 96%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lede { max-width: 620px; margin: 26px 0 0; color: var(--muted); font-size: clamp(17px, 2vw, 20px); line-height: 1.62; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
@@ -168,19 +169,21 @@ section[id], h2[id], article[id] { scroll-margin-top: 92px; }
 .gallery-note { margin: 16px 0 0; color: var(--muted-2); font-size: 12.5px; }
 
 .workflow { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 24px; align-items: stretch; }
-.steps { display: grid; gap: 2px; }
+.workflow > * { min-width: 0; }
+.steps { display: grid; gap: 2px; min-width: 0; }
+.step { min-width: 0; }
 .step { display: grid; grid-template-columns: 34px 1fr; gap: 13px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .step:last-child { border-bottom: 0; }
 .step-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); font-size: 12px; font-weight: 680; }
 .step h3 { margin: 2px 0 5px; font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
 .step p { margin: 0; color: var(--muted); font-size: 13.5px; }
-.code-panel { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #080e18; }
+.code-panel { overflow: hidden; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: #080e18; }
 .code-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; border-bottom: 1px solid var(--line); color: var(--muted-2); font-size: 11px; letter-spacing: 0.04em; }
 .code-head .lights { display: flex; gap: 5px; }
 .code-head .lights i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
 .code-head .copy { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 6px; padding: 4px 7px; cursor: pointer; font-size: 10.5px; }
 .code-head .copy:hover { color: var(--text); }
-pre { margin: 0; padding: 19px 18px; overflow-x: auto; color: #cfe3f7; font-size: 12.5px; line-height: 1.75; }
+pre { margin: 0; padding: 19px 18px; max-width: 100%; overflow-x: auto; color: #cfe3f7; font-size: 12.5px; line-height: 1.75; }
 pre .c { color: #61758e; }
 pre .g { color: #6ee7b7; }
 pre .a { color: #7dd3fc; }
@@ -265,6 +268,7 @@ p code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; ba
   .docs-nav { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
   .docs-nav .group { display: none; }
   .nav-links { display: none; }
+  .nav-cta .menu-button { display: inline-flex; }
   .cta-final { padding: 38px 26px; }
 }
 
@@ -283,9 +287,11 @@ p code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; ba
   .shot.wide { grid-column: auto; }
   .hero-meta { gap: 11px; }
   .strip-inner { font-size: 10.5px; gap: 10px; }
-  .nav-cta .button.ghost { display: none; }
+  .nav-cta .button.ghost,
+  .nav-cta .button.primary { display: none; }
   .nav-cta .menu-button { display: inline-flex; }
-  .install { width: 100%; }
+  .install { width: 100%; align-items: flex-start; }
+  .install code { white-space: normal; overflow-wrap: anywhere; word-break: break-word; font-size: 11.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
