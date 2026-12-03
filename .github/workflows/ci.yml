@@ -48,8 +48,15 @@ jobs:
       - name: Doctor
         run: cargo run --locked -p storegen-cli -- doctor --json
 
-      - name: Sample render check
-        run: cargo run --locked -p storegen-cli -- render --project examples/sample-app/store-assets --check
+      # The committed sample manifest is generated on the developer's macOS
+      # reference. GitHub's macOS runner can use a different OS/GPU stack, so CI
+      # first creates its own manifest and then proves the same runner renders
+      # identical bytes twice. This is the same-platform determinism contract.
+      - name: Sample render (CI reference)
+        run: cargo run --locked -p storegen-cli -- render --project examples/sample-app/store-assets --out target/ci-store-assets --force
+
+      - name: Sample determinism check
+        run: cargo run --locked -p storegen-cli -- render --project examples/sample-app/store-assets --out target/ci-store-assets --check
 
       - name: Sample strict validation
-        run: cargo run --locked -p storegen-cli -- validate --project examples/sample-app/store-assets --strict
+        run: cargo run --locked -p storegen-cli -- validate --project examples/sample-app/store-assets --out target/ci-store-assets --strict

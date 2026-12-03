@@ -612,12 +612,12 @@ fn import_screenshot(
             .unwrap_or_else(|| "png".to_string());
         let base = fsutil::slug(slide_id);
         let file_name = format!("{base}.{extension}");
-        let relative = PathBuf::from("screenshots")
+        let destination = out_dir
+            .join("screenshots")
             .join(mapping.platform.as_str())
             .join(&mapping.device)
             .join(locale.as_str())
             .join(&file_name);
-        let destination = out_dir.join(&relative);
         if let Some(parent) = destination.parent() {
             std::fs::create_dir_all(parent).map_err(Error::io_write(parent))?;
         }
@@ -626,12 +626,12 @@ fn import_screenshot(
             source: source_error,
         })?;
         report.screenshots_copied += 1;
-        output = Some(
-            relative
-                .to_string_lossy()
-                .replace('\\', "/")
-                .replace(locale.as_str(), "{locale}"),
-        );
+        output = Some(format!(
+            "screenshots/{}/{}/{{locale}}/{}",
+            mapping.platform.as_str(),
+            mapping.device,
+            file_name
+        ));
     }
     Ok(output)
 }

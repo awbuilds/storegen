@@ -15,18 +15,22 @@ pub fn view(s: &Scene, _: &mut Cx<Scene>) -> El {
             } else {
                 0.0
             };
-            let top = s.palette.bg2.mix(s.palette.accent, progress * 0.18);
+            let top = s.background_top.mix(s.palette.accent, progress * 0.18);
             root.linear_gradient(
                 std::f32::consts::PI,
-                [(0.0, top), (0.55, s.palette.bg), (1.0, s.palette.bg)],
+                [
+                    (0.0, top),
+                    (0.55, s.background_bottom),
+                    (1.0, s.background_bottom),
+                ],
             )
         }
         _ => root.linear_gradient(
             std::f32::consts::PI,
             [
-                (0.0, s.palette.bg2),
-                (0.62, s.palette.bg),
-                (1.0, s.palette.bg),
+                (0.0, s.background_top),
+                (0.62, s.background_bottom),
+                (1.0, s.background_bottom),
             ],
         ),
     };
@@ -76,9 +80,8 @@ pub fn view(s: &Scene, _: &mut Cx<Scene>) -> El {
         TemplateKind::FeatureGrid => {
             let mut root = root.child(caption(s, s.caption_rect, 2));
             root = root.child(device(s, s.screenshot.as_ref(), s.device_rect, -0.035));
-            if let Some(rect) = s.secondary_rect {
-                let second = s.secondary.as_ref().or(s.screenshot.as_ref());
-                root = root.child(device(s, second, rect, 0.045));
+            if let (Some(rect), Some(second)) = (s.secondary_rect, s.secondary.as_ref()) {
+                root = root.child(device(s, Some(second), rect, 0.045));
             }
             root
         }
@@ -164,13 +167,14 @@ fn caption(s: &Scene, rect: [f32; 4], max_lines: usize) -> El {
         column = column.child(
             text(s.copy.label.to_uppercase())
                 .font(TextStyle::new((20.0 * s.k).max(11.0), 700.0))
-                .color(s.palette.accent)
+                .color(s.label_color)
                 .w(width)
                 .align(align),
         );
     }
     if !s.copy.headline.trim().is_empty() {
-        let size = crate::scene::headline_size(&s.copy.headline, width, height, s.k);
+        let size =
+            crate::scene::headline_size(&s.copy.headline, width, height, s.k * s.display_scale);
         column = column.child(
             text(&s.copy.headline)
                 .font(TextStyle::new(size, 800.0).lh(size * 1.04))
@@ -181,7 +185,7 @@ fn caption(s: &Scene, rect: [f32; 4], max_lines: usize) -> El {
         );
     }
     if !s.copy.subheadline.trim().is_empty() {
-        let size = (30.0 * s.k).max(14.0);
+        let size = (30.0 * s.k * s.body_scale).max(14.0);
         column = column.child(
             text(&s.copy.subheadline)
                 .font(TextStyle::new(size, 420.0).lh(size * 1.28))
@@ -393,12 +397,14 @@ fn text_only(mut root: El, s: &Scene) -> El {
         column = column.child(
             text(s.copy.label.to_uppercase())
                 .font(TextStyle::new((21.0 * s.k).max(11.0), 700.0))
-                .color(s.palette.accent)
+                .color(s.label_color)
                 .w(width),
         );
     }
     if !s.copy.headline.trim().is_empty() {
-        let size = crate::scene::headline_size(&s.copy.headline, width, height, s.k) * 1.06;
+        let size =
+            crate::scene::headline_size(&s.copy.headline, width, height, s.k * s.display_scale)
+                * 1.06;
         column = column.child(
             text(&s.copy.headline)
                 .font(TextStyle::new(size, 800.0).lh(size * 1.04))
@@ -408,7 +414,7 @@ fn text_only(mut root: El, s: &Scene) -> El {
         );
     }
     if !s.copy.subheadline.trim().is_empty() {
-        let size = (32.0 * s.k).max(15.0);
+        let size = (32.0 * s.k * s.body_scale).max(15.0);
         column = column.child(
             text(&s.copy.subheadline)
                 .font(TextStyle::new(size, 400.0).lh(size * 1.28))

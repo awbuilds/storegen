@@ -31,6 +31,11 @@ pub struct Scene {
     pub template: TemplateKind,
     pub copy: SlideCopy,
     pub palette: Palette,
+    pub background_top: Color,
+    pub background_bottom: Color,
+    pub label_color: Color,
+    pub display_scale: f32,
+    pub body_scale: f32,
     pub rtl: bool,
     pub caption_rect: [f32; 4],
     pub device_rect: [f32; 4],
@@ -53,7 +58,28 @@ impl Scene {
         let width = job.preset.width as f32;
         let height = job.preset.height as f32;
         let k = (width / 1080.0).clamp(0.65, 2.4);
-        let palette = palette(&project.config.brand, job.slide.dark, job.slide.accent);
+        let background_style = job.slide.background.trim().to_ascii_lowercase();
+        let dark = match background_style.as_str() {
+            "light" => false,
+            "dark" => true,
+            _ => job.slide.dark,
+        };
+        let palette = palette(&project.config.brand, dark, job.slide.accent);
+        let (background_top, background_bottom) = match background_style.as_str() {
+            "accent" => (palette.accent.mix(palette.bg, 0.72), palette.bg),
+            "light" => (palette.bg2, palette.bg),
+            "dark" => (palette.bg2, palette.bg),
+            "brand" | "brand-gradient" | "mesh" | "glow" | "" => (palette.bg2, palette.bg),
+            other => match rune::color::hex(other) {
+                Some(colour) => (colour, colour.mix(Color::BLACK, 0.28)),
+                None => (palette.bg2, palette.bg),
+            },
+        };
+        let label_color = if background_style == "accent" {
+            palette.text
+        } else {
+            palette.accent
+        };
         let mut warnings = Vec::new();
         let template = job.slide.template;
 
@@ -155,7 +181,6 @@ impl Scene {
             )?);
         }
 
-        let background_style = job.slide.background.trim().to_ascii_lowercase();
         if let Some(path) = background_style.strip_prefix("image:") {
             let full = resolve_project_path(project, path)?;
             background_image = Some(load_cropped(&full, width / height, job, &mut warnings)?);
@@ -197,7 +222,14 @@ impl Scene {
         }
 
         let (caption_w, caption_h) = (caption_rect[2], caption_rect[3]);
-        measure_warnings(&job.slide.copy, caption_w, caption_h, k, &mut warnings);
+        measure_warnings(
+            &job.slide.copy,
+            caption_w,
+            caption_h,
+            k * project.config.theme.display_scale.max(0.1),
+            project.config.theme.body_scale.max(0.1),
+            &mut warnings,
+        );
 
         let background_image_style = background_image.is_some();
         Ok(Self {
@@ -207,6 +239,11 @@ impl Scene {
             template,
             copy: job.slide.copy.clone(),
             palette,
+            background_top,
+            background_bottom,
+            label_color,
+            display_scale: project.config.theme.display_scale.max(0.1),
+            body_scale: project.config.theme.body_scale.max(0.1),
             rtl: job.slide.rtl,
             caption_rect,
             device_rect,
@@ -349,7 +386,14 @@ fn crop_square(image: &RgbaImage) -> Pixels {
     Pixels::from_rgba(image.width(), image.height(), image.into_raw())
 }
 
-fn measure_warnings(copy: &SlideCopy, width: f32, height: f32, k: f32, warnings: &mut Vec<String>) {
+fn measure_warnings(
+    copy: &SlideCopy,
+    width: f32,
+    height: f32,
+    k: f32,
+    body_scale: f32,
+    warnings: &mut Vec<String>,
+) {
     let headline_size = headline_size(&copy.headline, width, height, k);
     if !copy.headline.trim().is_empty() {
         let style = rune::TextStyle::new(headline_size, 800.0).lh(headline_size * 1.05);
@@ -362,7 +406,7 @@ fn measure_warnings(copy: &SlideCopy, width: f32, height: f32, k: f32, warnings:
         }
     }
     if !copy.subheadline.trim().is_empty() {
-        let size = (30.0 * k).max(16.0);
+        let size = (30.0 * k * body_scale).max(16.0);
         let style = rune::TextStyle::new(size, 420.0).lh(size * 1.25);
         let (_, measured) = rune::text::measure(&copy.subheadline, &[], style, Some(width));
         if measured > height * 0.45 {

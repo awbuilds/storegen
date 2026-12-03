@@ -20,6 +20,8 @@ pub struct Manifest {
     pub generated_at: Option<String>,
     pub project: String,
     #[serde(default)]
+    pub presets_version: String,
+    #[serde(default)]
     pub outputs: Vec<ManifestOutput>,
 }
 
@@ -38,6 +40,8 @@ pub struct ManifestOutput {
     pub blake3: String,
     pub preset: String,
     pub template: String,
+    #[serde(default)]
+    pub template_version: u32,
     pub input_fingerprint: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
@@ -51,6 +55,7 @@ impl Manifest {
             version: env!("CARGO_PKG_VERSION").to_string(),
             generated_at: generated_at(),
             project: project.to_string(),
+            presets_version: String::new(),
             outputs: Vec::new(),
         }
     }
@@ -124,6 +129,7 @@ mod tests {
             blake3: "abc".to_string(),
             preset: "android-phone-1080x1920".to_string(),
             template: "hero".to_string(),
+            template_version: crate::render::TEMPLATE_VERSION,
             input_fingerprint: "def".to_string(),
             warnings: Vec::new(),
         });

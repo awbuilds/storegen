@@ -98,6 +98,14 @@ impl ProjectConfig {
         if self.project.name.trim().is_empty() {
             return Err(Error::Config("project.name must not be empty".to_string()));
         }
+        if !self.brand.font_display.eq_ignore_ascii_case("Inter")
+            || !self.brand.font_body.eq_ignore_ascii_case("Inter")
+        {
+            return Err(Error::Config(
+                "Storegen 0.0.1 renders with Inter (embedded in Rune); custom brand fonts are not supported yet"
+                    .to_string(),
+            ));
+        }
         Locale::new(&self.project.default_locale)?;
         if self.project.output.trim().is_empty() {
             return Err(Error::Config(

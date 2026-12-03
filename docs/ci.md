@@ -2,6 +2,8 @@
 
 Storegen is designed to run in CI without a browser or a display server. The repository’s own workflow renders and validates `examples/sample-app` on every pull request.
 
+The committed sample `out/manifest.json` is generated on the developer’s macOS reference. GitHub’s macOS runners can use a different OS/GPU stack, so CI does not compare against that manifest directly: it renders a CI-local manifest, then checks that a second render on the same runner is byte-identical. This is the same-platform determinism contract, and it keeps the repository honest without pretending every macOS version rasterizes identically.
+
 ## Minimal workflow
 
 ```yaml
@@ -21,8 +23,10 @@ jobs:
           toolchain: 1.99.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo run -p storegen-cli -- render --project store-assets --check
-      - run: cargo run -p storegen-cli -- validate --project store-assets --strict
+      # Render once, then prove this runner produces the same bytes again.
+      - run: cargo run -p storegen-cli -- render --project store-assets --out target/ci-assets --force
+      - run: cargo run -p storegen-cli -- render --project store-assets --out target/ci-assets --check
+      - run: cargo run -p storegen-cli -- validate --project store-assets --out target/ci-assets --strict
 ```
 
 The first Rune build is large; caching `target/` matters. On Linux you may need a Vulkan runtime/software adapter for headless rendering. `storegen doctor --json` tells you whether a GPU device is available.

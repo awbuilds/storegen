@@ -439,6 +439,7 @@ fn render_json(summary: &RenderSummary, output_root: &std::path::Path) -> serde_
                 "width": output.width,
                 "height": output.height,
                 "blake3": output.blake3,
+                "template_version": output.template_version,
                 "kind": output.kind,
                 "slide": output.slide,
                 "warnings": output.warnings,

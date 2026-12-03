@@ -19,7 +19,7 @@ Storegen’s contract is: **same inputs → byte-identical outputs on the same p
 - platform, device, locale, kind, slide id;
 - width, height, format, byte size;
 - BLAKE3 hash of the encoded file;
-- preset id and template name;
+- preset id, template name, and template version;
 - input fingerprint;
 - renderer warnings.
 
@@ -42,7 +42,7 @@ The fingerprint includes the preset, template, copy, layout, brand, theme, proje
 - macOS Apple silicon with Rune’s Metal backend is the reference.
 - Windows/Linux use wgpu backends; anti-aliasing and text rasterization can differ.
 - The manifest records what was produced; it does not claim cross-platform identity.
-- If you commit outputs generated on one platform, run CI on that platform (or regenerate and document the platform-specific manifest).
+- If you commit outputs generated on one platform, run CI on that platform (or regenerate and document the platform-specific manifest). The repository CI renders a CI-local manifest twice and compares it; the committed sample manifest is the developer macOS reference.
 
 ## Reproducing the sample
 

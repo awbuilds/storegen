@@ -291,7 +291,16 @@ fn validate_contrast(project: &Project, report: &mut ValidationReport) {
 fn validate_decks(project: &Project, plan: &Plan, report: &mut ValidationReport) -> Result<()> {
     report.checked_decks = plan.decks.len();
     for deck in &plan.decks {
-        let preset = project.presets.for_device(deck.platform, &deck.device)?;
+        let override_id = project
+            .config
+            .platform
+            .get(deck.platform)
+            .and_then(|config| config.presets.get(&deck.device))
+            .map(String::as_str);
+        let preset =
+            project
+                .presets
+                .resolved_for_device(deck.platform, &deck.device, override_id)?;
         let count = deck.screenshot_count as u32;
         if count < preset.min_screenshots {
             report.error(

@@ -16,7 +16,7 @@ use crate::project::Project;
 
 /// Version of the built-in template geometry. Bump when a template change should
 /// invalidate every cached asset.
-pub const TEMPLATE_VERSION: u32 = 1;
+pub const TEMPLATE_VERSION: u32 = 2;
 
 pub trait Renderer {
     fn render(&mut self, project: &Project, job: &RenderJob) -> Result<RenderOutcome>;
@@ -64,6 +64,7 @@ struct CacheEntry {
     height: u32,
     format: ImageFormat,
     template: String,
+    template_version: u32,
     preset: String,
 }
 
@@ -77,17 +78,21 @@ pub fn render_all(
     let cache_path = project.root.join(".storegen-cache").join("cache.json");
     let mut cache = load_cache(&cache_path);
     let mut manifest = Manifest::new(&project.config.project.name);
+    manifest.presets_version = project.presets.version.clone();
     let mut summary = RenderSummary::default();
     for job in jobs {
         let output_path = safe_join(&options.output_root, &job.output)?;
         let relative = job.output.clone();
         let fingerprint = input_fingerprint(project, job)?;
         let cache_key = job.output.to_string_lossy().replace('\\', "/");
-        if !options.force
-            && let Some(entry) = cache.outputs.get(&cache_key)
-            && entry.fingerprint == fingerprint
-            && output_path.is_file()
-        {
+        let cache_matches = !options.force
+            && cache.outputs.get(&cache_key).is_some_and(|entry| {
+                entry.fingerprint == fingerprint
+                    && std::fs::read(&output_path)
+                        .map(|bytes| blake3::hash(&bytes).to_hex().to_string() == entry.blake3)
+                        .unwrap_or(false)
+            });
+        if cache_matches && let Some(entry) = cache.outputs.get(&cache_key) {
             tracing::info!(path = %relative.display(), "cached");
             let output = ManifestOutput {
                 path: relative,
@@ -103,6 +108,7 @@ pub fn render_all(
                 blake3: entry.blake3.clone(),
                 preset: entry.preset.clone(),
                 template: entry.template.clone(),
+                template_version: entry.template_version,
                 input_fingerprint: fingerprint,
                 warnings: Vec::new(),
             };
@@ -149,6 +155,7 @@ pub fn render_all(
             height: outcome.height,
             format: job.preset.format,
             template: job.slide.template.as_str().to_string(),
+            template_version: TEMPLATE_VERSION,
             preset: job.preset.id.clone(),
         };
         if options.update_cache {
@@ -168,6 +175,7 @@ pub fn render_all(
             blake3: hash,
             preset: job.preset.id.clone(),
             template: job.slide.template.as_str().to_string(),
+            template_version: TEMPLATE_VERSION,
             input_fingerprint: fingerprint,
             warnings: outcome.warnings.clone(),
         });
@@ -439,6 +447,7 @@ mod tests {
             blake3: "one".to_string(),
             preset: "p".to_string(),
             template: "hero".to_string(),
+            template_version: TEMPLATE_VERSION,
             input_fingerprint: "f".to_string(),
             warnings: Vec::new(),
         });
