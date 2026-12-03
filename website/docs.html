@@ -85,8 +85,8 @@
           <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>verify the public sample</span></div>
 <pre><span class="g">$</span> git clone https://github.com/awbuilds/storegen.git
 <span class="g">$</span> cd storegen
-<span class="g">$</span> cargo run <span class="a">-p</span> storegen-cli <span class="a">--</span> render <span class="a">--project</span> examples/sample-app/store-assets <span class="a">--check</span>
-<span class="g">$</span> cargo run <span class="a">-p</span> storegen-cli <span class="a">--</span> validate <span class="a">--project</span> examples/sample-app/store-assets <span class="a">--strict</span></pre>
+<span class="g">$</span> cargo run <span class="a">-p</span> storegen-cli <span class="a">--</span> render <span class="a">--project</span> examples/sample-app/store-assets <span class="a">--out</span> target/sample-check <span class="a">--force</span>
+<span class="g">$</span> cargo run <span class="a">-p</span> storegen-cli <span class="a">--</span> validate <span class="a">--project</span> examples/sample-app/store-assets <span class="a">--out</span> target/sample-check <span class="a">--strict</span></pre>
         </div>
 
         <h2 id="install">Install</h2>

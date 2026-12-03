@@ -60,9 +60,11 @@ To verify the public sample from a clean clone:
 ```sh
 git clone https://github.com/awbuilds/storegen.git
 cd storegen
-cargo run -p storegen-cli -- render --project examples/sample-app/store-assets --check
-cargo run -p storegen-cli -- validate --project examples/sample-app/store-assets --strict
+cargo run -p storegen-cli -- render --project examples/sample-app/store-assets --out target/sample-check --force
+cargo run -p storegen-cli -- validate --project examples/sample-app/store-assets --out target/sample-check --strict
 ```
+
+The committed sample manifest is the macOS developer reference. On a different OS/GPU stack, render to a local output directory (as above) and validate; `render --check` is intended for the same platform that produced the manifest.
 
 ## Gallery
 

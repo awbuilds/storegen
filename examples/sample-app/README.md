@@ -18,8 +18,8 @@ store-assets/
 Render and validate:
 
 ```sh
-cargo run -p storegen-cli -- render --project examples/sample-app/store-assets --check
-cargo run -p storegen-cli -- validate --project examples/sample-app/store-assets --strict
+cargo run -p storegen-cli -- render --project examples/sample-app/store-assets --out target/sample-check --force
+cargo run -p storegen-cli -- validate --project examples/sample-app/store-assets --out target/sample-check --strict
 ```
 
 Regenerate the input screenshots (optional; deterministic):
