@@ -40,12 +40,10 @@ Direct dependencies include:
 | `toml` | project and copy parsing | MIT OR Apache-2.0 |
 | `clap` | CLI | MIT OR Apache-2.0 |
 | `blake3` | content hashes | CC0-1.0 OR Apache-2.0 |
-| `rayon` | data parallelism | MIT OR Apache-2.0 |
 | `thiserror` | error types | MIT OR Apache-2.0 |
 | `tracing`, `tracing-subscriber` | diagnostics | MIT |
 | `time` | manifest timestamps | MIT OR Apache-2.0 |
 | `walkdir` | project scans | MIT OR Unlicense |
-| `ttf-parser` | future font validation | MIT OR Apache-2.0 |
 
 Transitive crates and their declared licenses are listed in [`licenses/dependencies.md`](licenses/dependencies.md). Each crate remains under its own license; the license text is available from the crate source recorded in `Cargo.lock`. If you redistribute a binary, include this file, the bundled license texts, and the dependency license information required by those crates.
 
