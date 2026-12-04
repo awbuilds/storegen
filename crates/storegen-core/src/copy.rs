@@ -37,7 +37,7 @@ impl CopyCatalog {
             let text = fsutil::read_to_string(&path)?;
             let table: toml::Value = toml::from_str(&text).map_err(|source| Error::Parse {
                 path: path.clone(),
-                source,
+                source: Box::new(source),
             })?;
             let mut flat = BTreeMap::new();
             flatten_toml(&table, "", &mut flat)?;
@@ -111,7 +111,7 @@ impl CopyCatalog {
         let value = unflatten(&table);
         toml::to_string_pretty(&value).map_err(|source| Error::Serialize {
             what: format!("copy/{}.toml", locale.as_str()),
-            source,
+            source: Box::new(source),
         })
     }
 

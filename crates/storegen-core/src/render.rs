@@ -431,7 +431,7 @@ fn load_cache(path: &Path) -> CacheFile {
 fn save_cache(path: &Path, cache: &CacheFile) -> Result<()> {
     let text = serde_json::to_string(cache).map_err(|source| Error::ParseJson {
         path: path.to_path_buf(),
-        source,
+        source: Box::new(source),
     })?;
     fsutil::atomic_write(path, text.as_bytes())
 }
