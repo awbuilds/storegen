@@ -343,6 +343,32 @@ impl Project {
         })
     }
 
+    /// Resolve the existing screenshot file for a slide, following locale fallbacks.
+    pub fn resolved_screenshot_path(
+        &self,
+        slide: &SlideConfig,
+        platform: Platform,
+        device: &str,
+        locale: &Locale,
+    ) -> Result<Option<PathBuf>> {
+        let default = self.default_locale()?;
+        let mut specs: Vec<&String> = Vec::new();
+        if let Some(spec) = &slide.screenshot {
+            specs.push(spec);
+        }
+        specs.extend(slide.screenshots.iter());
+        for spec in specs {
+            for tag in locale.fallback_chain(&default) {
+                let rendered = render_screenshot_spec(spec, platform, device, &tag, &slide.id);
+                let path = self.asset_path(&rendered)?;
+                if path.is_file() {
+                    return Ok(Some(path));
+                }
+            }
+        }
+        Ok(None)
+    }
+
     /// Resolve a project-relative asset path, rejecting paths that escape the project.
     pub fn asset_path(&self, relative: &str) -> Result<PathBuf> {
         let path = Path::new(relative);
@@ -447,6 +473,20 @@ fn infer_frame(platform: Platform, device: &str, template: TemplateKind) -> Stri
     }
 }
 
+fn render_screenshot_spec(
+    spec: &str,
+    platform: Platform,
+    device: &str,
+    locale: &str,
+    slide_id: &str,
+) -> String {
+    spec.replace("{platform}", platform.as_str())
+        .replace("{device}", device)
+        .replace("{locale}", locale)
+        .replace("{slide}", slide_id)
+        .replace("{id}", slide_id)
+}
+
 fn resolve_screenshot_path(
     root: &Path,
     spec: &str,
@@ -458,13 +498,13 @@ fn resolve_screenshot_path(
 ) -> PathBuf {
     let mut candidates = Vec::new();
     for candidate_locale in locale.fallback_chain(default_locale) {
-        let rendered = spec
-            .replace("{platform}", platform.as_str())
-            .replace("{device}", device)
-            .replace("{locale}", &candidate_locale)
-            .replace("{slide}", slide_id)
-            .replace("{id}", slide_id);
-        candidates.push(rendered);
+        candidates.push(render_screenshot_spec(
+            spec,
+            platform,
+            device,
+            &candidate_locale,
+            slide_id,
+        ));
     }
     for candidate in &candidates {
         let path = Path::new(candidate);
@@ -945,5 +985,33 @@ mod tests {
             "home",
         );
         assert!(path.ends_with("screenshots/en-US/home.png"));
+    }
+    #[test]
+    fn resolved_screenshot_path_follows_locale_fallback() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = init(
+            &dir.path().join("store-assets"),
+            "Path Test",
+            "dev.storegen.path",
+            false,
+        )
+        .unwrap();
+        let slide = project.config.slides[0].clone();
+        let locale = Locale::new("de-DE").unwrap();
+        let path = project
+            .resolved_screenshot_path(&slide, Platform::Android, "phone", &locale)
+            .unwrap()
+            .expect("falls back to en-US");
+        assert!(path.ends_with("screenshots/android/phone/en-US/home.png"));
+
+        let mut missing = slide;
+        missing.screenshot = None;
+        missing.screenshots.clear();
+        assert!(
+            project
+                .resolved_screenshot_path(&missing, Platform::Android, "phone", &locale)
+                .unwrap()
+                .is_none()
+        );
     }
 }

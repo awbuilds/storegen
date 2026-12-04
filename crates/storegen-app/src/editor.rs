@@ -11,8 +11,8 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use rune::{
-    App, AppSpec, Color, Cx, El, KeyEvent, Pixels, ScrollSpec, TextEdit, TextStyle, Tx, Waker, col,
-    el, row, spacer, text, text_input,
+    App, AppSpec, Color, Cx, El, KeyEvent, Phase, Pixels, ScrollSpec, TextEdit, TextStyle, Tx,
+    Waker, col, el, row, spacer, text, text_input,
 };
 use serde::{Deserialize, Serialize};
 use storegen_core::config::{ProjectConfig, SlideConfig};
@@ -78,6 +78,7 @@ const WARNING: Color = Color {
     b: 0.10,
     a: 1.0,
 };
+const SLIDE_ROW_STEP: f32 = 47.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 enum TaskKind {
@@ -200,6 +201,8 @@ pub struct EditorState {
     validation: Arc<Mutex<Vec<ValidationIssueView>>>,
     last_generation: u64,
     waker: Option<Waker>,
+    drag_origin: Option<usize>,
+    drag_target: Option<usize>,
 }
 
 impl EditorState {
@@ -212,6 +215,8 @@ impl EditorState {
             validation: Arc::new(Mutex::new(Vec::new())),
             last_generation: 0,
             waker: None,
+            drag_origin: None,
+            drag_target: None,
         }
     }
 
@@ -258,6 +263,8 @@ impl EditorState {
             validation: Arc::new(Mutex::new(Vec::new())),
             last_generation: 0,
             waker: None,
+            drag_origin: None,
+            drag_target: None,
         };
         state.sync_from_selection();
         state.rebuild_preview();
@@ -568,6 +575,143 @@ impl EditorState {
         self.rebuild_preview();
     }
 
+    fn begin_slide_drag(&mut self, index: usize) {
+        if self.inner.is_none() {
+            return;
+        }
+        self.select(index);
+        self.drag_origin = Some(index);
+        self.drag_target = Some(index);
+    }
+
+    fn update_slide_drag(&mut self, drag: &rune::Drag) {
+        let Some(inner) = &self.inner else {
+            return;
+        };
+        let Some(origin) = self.drag_origin else {
+            return;
+        };
+        self.drag_target = Some(drag_target_index(origin, drag.dy, inner.deck.len()));
+    }
+
+    fn finish_slide_drag(&mut self, drag: &rune::Drag) {
+        let Some(origin) = self.drag_origin.take() else {
+            return;
+        };
+        let target = self.drag_target.take().unwrap_or(origin);
+        if drag.cancelled() || target == origin {
+            return;
+        }
+        self.move_slide_to(origin, target);
+    }
+
+    fn move_slide_to(&mut self, from: usize, to: usize) {
+        let Some(inner) = &self.inner else { return };
+        let Some(from_id) = inner.deck.get(from).map(|job| job.slide.id.clone()) else {
+            return;
+        };
+        let Some(to_id) = inner.deck.get(to).map(|job| job.slide.id.clone()) else {
+            return;
+        };
+        let Some(from_index) = inner
+            .project
+            .config
+            .slides
+            .iter()
+            .position(|slide| slide.id == from_id)
+        else {
+            return;
+        };
+        let Some(to_index) = inner
+            .project
+            .config
+            .slides
+            .iter()
+            .position(|slide| slide.id == to_id)
+        else {
+            return;
+        };
+        if from_index == to_index {
+            return;
+        }
+        let Some(inner) = &mut self.inner else { return };
+        inner.push_history();
+        let slide = inner.project.config.slides.remove(from_index);
+        inner.project.config.slides.insert(to_index, slide);
+        inner.dirty = true;
+        inner.last_edit = 0.0;
+        if let Err(error) = inner.refresh_deck() {
+            inner.status = format!("Reorder: {error}");
+            return;
+        }
+        if let Some(position) = inner.deck.iter().position(|job| job.slide.id == from_id) {
+            inner.selected = position;
+        }
+        inner.status = "Slide order changed".to_string();
+        self.sync_from_selection();
+        self.rebuild_preview();
+    }
+
+    fn reveal_screenshot(&mut self) {
+        let Some(inner) = &self.inner else { return };
+        let Some(job) = inner.deck.get(inner.selected) else {
+            return;
+        };
+        let Some(slide) = inner.project.config.slide(&job.slide.id) else {
+            return;
+        };
+        let result = inner.project.resolved_screenshot_path(
+            slide,
+            inner.platform,
+            &inner.device,
+            &inner.locale,
+        );
+        let message = match result {
+            Ok(Some(path)) => match open_path(&path) {
+                Ok(()) => "Opened screenshot".to_string(),
+                Err(error) => format!("Could not open {}: {error}", path.display()),
+            },
+            Ok(None) => "No screenshot file for this locale; render will fall back".to_string(),
+            Err(error) => format!("Could not resolve screenshot: {error}"),
+        };
+        if let Some(inner) = &mut self.inner {
+            inner.status = message;
+        }
+    }
+
+    fn clear_screenshot(&mut self) {
+        let Some(inner) = &mut self.inner else { return };
+        let Some(job) = inner.deck.get(inner.selected) else {
+            return;
+        };
+        let Some(index) = inner
+            .project
+            .config
+            .slides
+            .iter()
+            .position(|slide| slide.id == job.slide.id)
+        else {
+            return;
+        };
+        if inner.project.config.slides[index].screenshot.is_none()
+            && inner.project.config.slides[index].screenshots.is_empty()
+        {
+            inner.status = "This slide has no screenshot".to_string();
+            return;
+        }
+        inner.push_history();
+        inner.project.config.slides[index].screenshot = None;
+        inner.project.config.slides[index].screenshots.clear();
+        inner.dirty = true;
+        inner.preview_dirty = true;
+        inner.last_edit = 0.0;
+        if let Err(error) = inner.refresh_deck() {
+            inner.status = format!("Clear screenshot: {error}");
+            return;
+        }
+        inner.status = "Screenshot cleared; the file is still on disk".to_string();
+        self.rebuild_preview();
+    }
     fn duplicate_slide(&mut self) {
         let Some(index) = self.current_slide_index() else {
             return;
@@ -953,13 +1097,13 @@ impl EditorState {
                 .replace("{locale}", &current_locale)
                 .replace("{slide}", &slide_id)
                 .replace("{id}", &slide_id);
-            let destination = inner.project.root.join(&rendered);
-            if let Some(parent) = destination.parent()
-                && let Err(error) = std::fs::create_dir_all(parent)
-            {
-                inner.status = format!("Could not create screenshot folder: {error}");
-                return;
-            }
+            let destination = match inner.project.asset_path(&rendered) {
+                Ok(destination) => destination,
+                Err(error) => {
+                    inner.status = format!("Screenshot path rejected: {error}");
+                    return;
+                }
+            };
             if let Err(error) = storegen_core::fsutil::atomic_write(&destination, &bytes) {
                 inner.status = format!("Could not write screenshot: {error}");
                 return;
@@ -985,14 +1129,14 @@ impl EditorState {
         let template = format!("screenshots/{platform}/{device}/{{locale}}/{file_name}");
         inner.push_history();
         for locale in locales {
-            let destination = inner
-                .project
-                .root
-                .join("screenshots")
-                .join(&platform)
-                .join(&device)
-                .join(&locale)
-                .join(&file_name);
+            let rendered = format!("screenshots/{platform}/{device}/{locale}/{file_name}");
+            let destination = match inner.project.asset_path(&rendered) {
+                Ok(destination) => destination,
+                Err(error) => {
+                    inner.status = format!("Screenshot path rejected: {error}");
+                    return;
+                }
+            };
             if let Err(error) = storegen_core::fsutil::atomic_write(&destination, &bytes) {
                 inner.status = format!("Could not write screenshot: {error}");
                 return;
@@ -1012,16 +1156,8 @@ impl EditorState {
     fn open_output(&mut self) {
         let Some(inner) = &self.inner else { return };
         let output = inner.project.output_root();
-        let command = if cfg!(target_os = "macos") {
-            "open"
-        } else if cfg!(target_os = "windows") {
-            "explorer"
-        } else {
-            "xdg-open"
-        };
-        let result = Command::new(command).arg(&output).spawn();
-        if let Some(inner) = &mut self.inner
-            && let Err(error) = result
+        if let Err(error) = open_path(&output)
+            && let Some(inner) = &mut self.inner
         {
             inner.status = format!("Could not open {}: {error}", output.display());
         }
@@ -1211,6 +1347,25 @@ fn apply_field(
     } else {
         *slot = (!value.trim().is_empty()).then(|| value.to_string());
     }
+}
+
+fn drag_target_index(origin: usize, dy: f32, len: usize) -> usize {
+    if len == 0 {
+        return 0;
+    }
+    let offset = (dy / SLIDE_ROW_STEP).round() as isize;
+    (origin as isize + offset).clamp(0, len as isize - 1) as usize
+}
+
+fn open_path(path: &Path) -> std::io::Result<()> {
+    let command = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(target_os = "windows") {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    Command::new(command).arg(path).spawn().map(|_| ())
 }
 
 fn load_queue(path: &Path) -> QueueState {
@@ -1584,7 +1739,7 @@ fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
             s.enqueue_validate()
         }));
 
-    let sidebar = sidebar(inner);
+    let sidebar = sidebar(state, inner);
     let inspector = inspector(state, inner);
     let canvas = canvas(state, inner);
 
@@ -1599,7 +1754,7 @@ fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
     )
 }
 
-fn sidebar(inner: &EditorInner) -> El {
+fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
     let platforms = inner.project.config.enabled_platforms();
     let devices = inner
         .project
@@ -1652,40 +1807,53 @@ fn sidebar(inner: &EditorInner) -> El {
         .scroll(ScrollSpec::default());
     for (index, job) in inner.deck.iter().enumerate() {
         let selected = index == inner.selected;
+        let dragging = state.drag_origin == Some(index);
+        let drop_target = state.drag_origin.is_some()
+            && state.drag_origin != Some(index)
+            && state.drag_target == Some(index);
+        let mut item = row()
+            .key(format!("slide-{index}"))
+            .w_full()
+            .min_h(44.0)
+            .padding(8.0)
+            .gap(8.0)
+            .center_y()
+            .radius(8.0)
+            .fill(if selected {
+                ACCENT.alpha(0.12)
+            } else {
+                Color::TRANSPARENT
+            })
+            .opacity(if dragging { 0.55 } else { 1.0 })
+            .on_press(move |s: &mut EditorState| s.select(index))
+            .on_drag(move |s: &mut EditorState, drag, _| match drag.phase {
+                Phase::Down => s.begin_slide_drag(index),
+                Phase::Move => s.update_slide_drag(drag),
+                Phase::Up => s.finish_slide_drag(drag),
+            });
+        if drop_target {
+            item = item.border(1.0, ACCENT);
+        }
         list = list.child(
-            row()
-                .key(format!("slide-{index}"))
-                .w_full()
-                .min_h(44.0)
-                .padding(8.0)
-                .gap(8.0)
-                .center_y()
-                .radius(8.0)
-                .fill(if selected {
-                    ACCENT.alpha(0.12)
-                } else {
-                    Color::TRANSPARENT
-                })
-                .on_press(move |s: &mut EditorState| s.select(index))
-                .child(
-                    text(format!("{:02}", index + 1))
-                        .font(TextStyle::new(10.0, 600.0))
-                        .color(if selected { ACCENT } else { MUTED }),
-                )
-                .child(
-                    col()
-                        .gap(1.0)
-                        .child(
-                            text(&job.slide.id)
-                                .font(TextStyle::new(12.0, 600.0))
-                                .color(TEXT),
-                        )
-                        .child(
-                            text(job.slide.template.as_str())
-                                .font(TextStyle::new(10.0, 500.0))
-                                .color(MUTED),
-                        ),
-                ),
+            item.child(
+                text(format!("{:02}", index + 1))
+                    .font(TextStyle::new(10.0, 600.0))
+                    .color(if selected { ACCENT } else { MUTED }),
+            )
+            .child(
+                col()
+                    .gap(1.0)
+                    .child(
+                        text(&job.slide.id)
+                            .font(TextStyle::new(12.0, 600.0))
+                            .color(TEXT),
+                    )
+                    .child(
+                        text(job.slide.template.as_str())
+                            .font(TextStyle::new(10.0, 500.0))
+                            .color(MUTED),
+                    ),
+            ),
         );
     }
 
@@ -2117,6 +2285,30 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
         );
     }
 
+    let slide = inner
+        .deck
+        .get(inner.selected)
+        .and_then(|job| inner.project.config.slide(&job.slide.id));
+    let screenshot_spec = slide
+        .and_then(|slide| {
+            slide
+                .screenshot
+                .as_deref()
+                .or_else(|| slide.screenshots.first().map(String::as_str))
+        })
+        .unwrap_or("No screenshot path")
+        .to_string();
+    let has_screenshot =
+        slide.is_some_and(|slide| slide.screenshot.is_some() || !slide.screenshots.is_empty());
+    let can_reveal = slide.is_some_and(|slide| {
+        inner
+            .project
+            .resolved_screenshot_path(slide, inner.platform, &inner.device, &inner.locale)
+            .ok()
+            .flatten()
+            .is_some()
+    });
+
     let slide_actions = row()
         .gap(5.0)
         .flex_wrap()
@@ -2162,6 +2354,23 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
             true,
             |s| s.toggle_safe_area(),
         ))
+        .child(section("SCREENSHOT"))
+        .child(
+            text(screenshot_spec)
+                .font(TextStyle::new(9.5, 460.0))
+                .color(MUTED)
+                .max_lines(2),
+        )
+        .child(
+            row()
+                .gap(5.0)
+                .child(action("Reveal", false, can_reveal, |s| {
+                    s.reveal_screenshot()
+                }))
+                .child(action("Clear", false, has_screenshot, |s| {
+                    s.clear_screenshot()
+                })),
+        )
         .child(section("CANVAS"))
         .child(canvas_chips)
         .child(drop_chips)
@@ -2422,5 +2631,59 @@ mod tests {
         assert_eq!(loaded.next_id, 8);
         assert_eq!(loaded.items[0].status, QueueStatus::Pending);
         assert!(!loaded.running);
+    }
+    #[test]
+    fn drag_target_snaps_to_row_boundaries() {
+        assert_eq!(drag_target_index(0, 0.0, 5), 0);
+        assert_eq!(drag_target_index(0, 20.0, 5), 0);
+        assert_eq!(drag_target_index(0, 30.0, 5), 1);
+        assert_eq!(drag_target_index(2, -100.0, 5), 0);
+        assert_eq!(drag_target_index(1, 500.0, 5), 4);
+        assert_eq!(drag_target_index(0, 10.0, 0), 0);
+    }
+
+    #[test]
+    fn move_slide_to_reorders_and_undoes_as_one_step() {
+        let (_dir, mut state) = fixture();
+        let ids: Vec<String> = state
+            .inner
+            .as_ref()
+            .unwrap()
+            .deck
+            .iter()
+            .map(|job| job.slide.id.clone())
+            .collect();
+        let last = ids.len() - 1;
+        let first = ids[0].clone();
+        state.move_slide_to(0, last);
+        let inner = state.inner.as_ref().unwrap();
+        assert_eq!(inner.deck.last().unwrap().slide.id, first);
+        assert_eq!(inner.deck[inner.selected].slide.id, first);
+        state.undo();
+        assert_eq!(
+            state.inner.as_ref().unwrap().deck[0].slide.id,
+            first,
+            "one undo restores the whole drag"
+        );
+    }
+
+    #[test]
+    fn clear_screenshot_removes_the_path_and_undo_restores_it() {
+        let (_dir, mut state) = fixture();
+        let original = state.inner.as_ref().unwrap().project.config.slides[0]
+            .screenshot
+            .clone();
+        assert!(original.is_some());
+        state.clear_screenshot();
+        assert!(
+            state.inner.as_ref().unwrap().project.config.slides[0]
+                .screenshot
+                .is_none()
+        );
+        state.undo();
+        assert_eq!(
+            state.inner.as_ref().unwrap().project.config.slides[0].screenshot,
+            original
+        );
     }
 }

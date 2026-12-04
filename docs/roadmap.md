@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.4.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.5.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -49,6 +49,15 @@ Storegen is deliberately small at 0.4.0. The goal is one trustworthy renderer, o
 - Storegen Studio has a **Capture device** action that queues the capture and refreshes the preview.
 - `storegen doctor` reports adb availability without treating a missing adb as a failure.
 - Version 0.4.0; no tag or release.
+
+## v0.5.0 — editor polish (shipped)
+
+- Drag a slide in the deck list to reorder it; one undo restores the whole gesture.
+- The inspector shows the resolved screenshot path for the current platform/device/locale, with Reveal and Clear actions.
+- Clear removes the configured screenshot without deleting the asset from disk.
+- Screenshot drops resolve destinations through `Project::asset_path`.
+- Render-check and doctor JSON failures emit exactly one object.
+- Version 0.5.0; no tag or release.
 
 Next: optional Play upload, promo frames, multi-app library, and cross-platform CI hardening.
 
