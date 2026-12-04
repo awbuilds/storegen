@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/awbuilds/storegen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/awbuilds/storegen/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-39d0ff.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.2.0-39d0ff.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.3.0-39d0ff.svg)](CHANGELOG.md)
 [![website](https://img.shields.io/badge/website-awbuilds.github.io%2Fstoregen-39d0ff.svg)](https://awbuilds.github.io/storegen/)
 
 Storegen renders screenshots, feature graphics, and icons from one project file. It runs natively on Rust and [Rune](https://github.com/anomalyco/rune), works offline, and is designed to be scripted in CI. No Node, no Chromium, no webview, no telemetry.
@@ -37,7 +37,7 @@ Each app keeps its own `store-assets/` folder with a **project.toml**, localized
 
 ## Status
 
-**v0.2.0 adds screenshot drag-and-drop and a safe-area overlay** to the v0.1.0 Storegen Studio editor and v0.0.1 CLI/renderer. It includes nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, a live editor with autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
+**v0.3.0 completes the Storegen Studio editor loop** with connected/isolated canvas, last-render comparison, a persistent per-slide render queue, a clickable validation panel, per-locale screenshot drops, and keyboard shortcuts. It includes nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
 
 The project is macOS-first. Linux and Windows are supported through Rune’s wgpu backends; the macOS Apple-silicon path is the reference for deterministic output.
 
@@ -68,7 +68,7 @@ The committed sample manifest is the macOS developer reference. On a different O
 
 ## Storegen Studio
 
-`storegen edit --project store-assets` opens the native editor: deck list, live canvas, copy and style inspector, reorder/duplicate/delete, screenshot drag-and-drop, a safe-area overlay, autosave, undo/redo, and background render/validate.
+`storegen edit --project store-assets` opens the native editor: deck list, isolated/connected canvas, copy and style inspector, reorder/duplicate/delete, scoped screenshot drops, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
 
 <p align="center">
   <img src="website/assets/gallery/editor.png" alt="Storegen Studio editor" width="100%" />
@@ -132,7 +132,7 @@ One project per app. A platform declares devices, locales, and an output layout.
 
 ## Templates and presets
 
-Nine templates ship in v0.2.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
+Nine templates ship in v0.3.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
 
 Presets are embedded, versioned, and validate exact pixel dimensions, format, alpha rules, file size, and screenshot counts. Bundled sizes include Android phone/tall/7-inch/10-inch, Play feature graphic and icon, iPhone 6.9/6.5, and iPad 13-inch. See [docs/presets.md](docs/presets.md).
 

@@ -14,7 +14,7 @@ Rune is pre-release and is pinned to a revision in the workspace `Cargo.toml`. T
 
 ```sh
 cargo install --git https://github.com/awbuilds/storegen.git storegen-cli
-storegen --version   # storegen 0.2.0
+storegen --version   # storegen 0.3.0
 storegen doctor      # GPU, presets, fonts, project health
 ```
 
@@ -66,7 +66,7 @@ storegen render --project store-assets --only home --only insights
 storegen edit --project store-assets
 ```
 
-Storegen Studio is the native editor: platform/device/locale selection, a live template canvas, copy fields, template and background controls, reorder/duplicate/delete, screenshot drag-and-drop, a safe-area overlay, autosave, undo/redo, and background render/validate actions. Use `-- --snap out.png` to render the editor headlessly for QA.
+Storegen Studio is the native editor: platform/device/locale selection, isolated/connected canvas, copy and style controls, reorder/duplicate/delete, screenshot drops scoped to one or all locales, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. Use `-- --snap out.png` to render the editor headlessly for QA.
 
 ## Preview
 
