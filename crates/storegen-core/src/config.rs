@@ -60,7 +60,7 @@ impl ProjectConfig {
         let text = fsutil::read_to_string(path)?;
         let config: Self = toml::from_str(&text).map_err(|source| Error::Parse {
             path: path.to_path_buf(),
-            source,
+            source: Box::new(source),
         })?;
         config.validate()?;
         Ok(config)
@@ -69,7 +69,7 @@ impl ProjectConfig {
     pub fn from_toml(text: &str) -> Result<Self> {
         let config: Self = toml::from_str(text).map_err(|source| Error::Parse {
             path: PathBuf::from("<memory>"),
-            source,
+            source: Box::new(source),
         })?;
         config.validate()?;
         Ok(config)
@@ -78,7 +78,7 @@ impl ProjectConfig {
     pub fn to_toml(&self) -> Result<String> {
         toml::to_string_pretty(self).map_err(|source| Error::Serialize {
             what: "project.toml".to_string(),
-            source,
+            source: Box::new(source),
         })
     }
 

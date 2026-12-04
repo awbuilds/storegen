@@ -67,7 +67,7 @@ impl Manifest {
         let text = fsutil::read_to_string(path)?;
         let manifest: Self = serde_json::from_str(&text).map_err(|source| Error::ParseJson {
             path: path.to_path_buf(),
-            source,
+            source: Box::new(source),
         })?;
         if manifest.schema != MANIFEST_SCHEMA {
             return Err(Error::Config(format!(
@@ -81,7 +81,7 @@ impl Manifest {
     pub fn save(&self, path: &Path) -> Result<()> {
         let text = serde_json::to_string_pretty(self).map_err(|source| Error::ParseJson {
             path: path.to_path_buf(),
-            source,
+            source: Box::new(source),
         })?;
         fsutil::atomic_write(path, format!("{text}\n").as_bytes())
     }

@@ -119,7 +119,7 @@ impl Presets {
         for text in [ANDROID_PRESETS, APPLE_PRESETS] {
             let lib: PresetLibrary = toml::from_str(text).map_err(|source| Error::Parse {
                 path: PathBuf::from("<embedded presets>"),
-                source,
+                source: Box::new(source),
             })?;
             if lib.schema != 1 {
                 return Err(Error::Config(format!(
@@ -151,7 +151,7 @@ impl Presets {
                 let text = fsutil::read_to_string(&path)?;
                 let lib: PresetLibrary = toml::from_str(&text).map_err(|source| Error::Parse {
                     path: path.clone(),
-                    source,
+                    source: Box::new(source),
                 })?;
                 for preset in lib.presets {
                     preset.validate()?;

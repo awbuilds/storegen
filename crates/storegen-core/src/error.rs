@@ -25,21 +25,21 @@ pub enum Error {
     Parse {
         path: PathBuf,
         #[source]
-        source: toml::de::Error,
+        source: Box<toml::de::Error>,
     },
 
     #[error("could not parse {path}: {source}")]
     ParseJson {
         path: PathBuf,
         #[source]
-        source: serde_json::Error,
+        source: Box<serde_json::Error>,
     },
 
     #[error("could not serialise {what}: {source}")]
     Serialize {
         what: String,
         #[source]
-        source: toml::ser::Error,
+        source: Box<toml::ser::Error>,
     },
 
     #[error("invalid project: {0}")]
@@ -91,3 +91,18 @@ impl Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn error_type_stays_small() {
+        let size = std::mem::size_of::<Error>();
+        println!("storegen_core::Error is {size} bytes");
+        assert!(
+            size <= 128,
+            "Error grew to {size} bytes; box a large source"
+        );
+    }
+}

@@ -12,6 +12,7 @@ All notable changes to Storegen are documented here. The format follows [Keep a 
 ### Fixed
 
 - The feature-graphic caption box has headroom for script fallback fonts with taller line metrics, so the Hindi sample no longer warns or fails strict validation on Linux. `TEMPLATE_VERSION` is now 3.
+- TOML/JSON error sources are boxed, keeping `storegen_core::Error` compact (56 bytes on macOS) so clippy's `result_large_err` also passes on Windows.
 
 ## [0.8.0] — 2026-12-04
 

@@ -46,7 +46,7 @@ pub fn import(legacy_json: &Path, out_dir: &Path, force: bool) -> Result<ImportR
     let text = fsutil::read_to_string(legacy_json)?;
     let root: Value = serde_json::from_str(&text).map_err(|source| Error::ParseJson {
         path: legacy_json.to_path_buf(),
-        source,
+        source: Box::new(source),
     })?;
     let source_root = legacy_json.parent().unwrap_or_else(|| Path::new("."));
     if out_dir.join(PROJECT_FILE).exists() && !force {
