@@ -54,6 +54,8 @@ enum Command {
     Capture(CaptureArgs),
     /// Render every planned asset.
     Render(RenderArgs),
+    /// Render 16:9 promo stills for every screenshot slide.
+    Promo(PromoArgs),
     /// Validate project configuration and rendered assets against store presets.
     Validate(ValidateArgs),
     /// Open the native Storegen Studio editor.
@@ -156,6 +158,34 @@ struct RenderArgs {
     /// Merge this render's entries into the existing manifest instead of replacing it.
     #[arg(long)]
     merge_manifest: bool,
+}
+
+#[derive(Args, Debug)]
+struct PromoArgs {
+    /// Project directory or project.toml path.
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+    /// Override the promo output directory (defaults to <output>/promo).
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// Render only Android or iOS.
+    #[arg(long)]
+    platform: Option<String>,
+    /// Render only one device alias.
+    #[arg(long)]
+    device: Option<String>,
+    /// Render only one locale.
+    #[arg(long)]
+    locale: Option<String>,
+    /// Render only one or more slide ids.
+    #[arg(long = "only")]
+    only: Vec<String>,
+    /// Verify that promo outputs match the promo manifest.
+    #[arg(long)]
+    check: bool,
+    /// Ignore the incremental cache.
+    #[arg(long)]
+    force: bool,
 }
 
 #[derive(Args, Debug)]
@@ -296,6 +326,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Import(args) => run_import(args, cli.json),
         Command::Capture(args) => run_capture(args, cli.json),
         Command::Render(args) => run_render(args, cli.json),
+        Command::Promo(args) => run_promo(args, cli.json),
         Command::Validate(args) => run_validate(args, cli.json),
         Command::Edit(args) => {
             storegen_app::run_editor(args.project.as_deref(), &args.rune_args)?;
@@ -557,6 +588,7 @@ fn run_render(args: RenderArgs, json_output: bool) -> Result<()> {
             output_root: output_root.clone(),
             update_cache: !args.check,
             merge_manifest: args.merge_manifest && !args.check,
+            cache_prefix: "",
         },
     )?;
 
@@ -650,6 +682,148 @@ fn filter_plan(plan: &mut storegen_core::model::Plan, args: &RenderArgs) -> Resu
             .retain(|job| job.device.eq_ignore_ascii_case(device));
     }
     if let Some(locale) = locale {
+        plan.jobs
+            .retain(|job| job.locale.as_str().eq_ignore_ascii_case(locale));
+    }
+    if !args.only.is_empty() {
+        plan.jobs.retain(|job| {
+            args.only
+                .iter()
+                .any(|id| id.eq_ignore_ascii_case(&job.slide.id))
+        });
+    }
+    Ok(())
+}
+
+fn run_promo(args: PromoArgs, json_output: bool) -> Result<()> {
+    let project = Project::load(&args.project)?;
+    let mut plan = project.plan_promo()?;
+    filter_promo_plan(&mut plan, &args)?;
+    if plan.jobs.is_empty() {
+        return Err(Error::Message(
+            "no promo jobs matched the filters".to_string(),
+        ));
+    }
+    let real_output_root = args
+        .out
+        .clone()
+        .unwrap_or_else(|| project.output_root().join("promo"));
+    let expected = if args.check {
+        Some(
+            Manifest::load(&real_output_root.join("manifest.json"))?.ok_or_else(|| {
+                Error::Message(format!(
+                    "--check needs {}",
+                    real_output_root.join("manifest.json").display()
+                ))
+            })?,
+        )
+    } else {
+        None
+    };
+    let temp_dir = if args.check {
+        Some(tempfile::tempdir().map_err(|error| {
+            Error::Message(format!("could not create check directory: {error}"))
+        })?)
+    } else {
+        None
+    };
+    let output_root = temp_dir
+        .as_ref()
+        .map(|dir| dir.path().to_path_buf())
+        .unwrap_or_else(|| real_output_root.clone());
+    let total = plan.jobs.len();
+    if !json_output {
+        let destination = if args.check {
+            "a temporary check directory".to_string()
+        } else {
+            real_output_root.display().to_string()
+        };
+        println!(
+            "Rendering {total} promo frame(s) for {} into {destination}",
+            project.config.project.name
+        );
+    }
+    let mut renderer = RuneRenderer::new()?;
+    let summary = render_all(
+        &project,
+        &mut renderer,
+        &plan.jobs,
+        &RenderOptions {
+            force: args.force || args.check,
+            output_root: output_root.clone(),
+            update_cache: !args.check,
+            merge_manifest: false,
+            cache_prefix: "promo/",
+        },
+    )?;
+    if let Some(expected) = expected {
+        let mut problems = check_manifest(&expected, &summary.manifest);
+        problems.extend(check_committed_files(&expected, &real_output_root));
+        if !problems.is_empty() {
+            if json_output {
+                println!(
+                    "{}",
+                    json!({"ok": false, "check": false, "problems": problems})
+                );
+            } else {
+                eprintln!("promo --check failed:");
+                for problem in &problems {
+                    eprintln!("  - {problem}");
+                }
+            }
+            return Err(if json_output {
+                Error::Reported
+            } else {
+                Error::Message("promo outputs do not match this render".to_string())
+            });
+        }
+        if json_output {
+            println!(
+                "{}",
+                json!({"ok": true, "check": true, "assets": summary.manifest.outputs.len()})
+            );
+        } else {
+            println!(
+                "promo --check passed: {} frame(s) match.",
+                summary.manifest.outputs.len()
+            );
+        }
+        return Ok(());
+    }
+    if json_output {
+        println!(
+            "{}",
+            json!({
+                "ok": true,
+                "promo": render_json(&summary, &real_output_root),
+            })
+        );
+    } else {
+        println!(
+            "Rendered {} promo frame(s), skipped {} cached.",
+            summary.rendered, summary.skipped
+        );
+        println!(
+            "Manifest: {}",
+            real_output_root.join("manifest.json").display()
+        );
+        for warning in &summary.warnings {
+            println!("warning: {warning}");
+        }
+    }
+    Ok(())
+}
+
+fn filter_promo_plan(plan: &mut storegen_core::model::Plan, args: &PromoArgs) -> Result<()> {
+    let platform = args.platform.as_deref().map(Platform::parse).transpose()?;
+    if let Some(platform) = platform {
+        plan.jobs.retain(|job| job.platform == platform);
+    }
+    if let Some(device) = &args.device {
+        plan.jobs
+            .retain(|job| job.device.eq_ignore_ascii_case(device));
+    }
+    if let Some(locale) = &args.locale {
         plan.jobs
             .retain(|job| job.locale.as_str().eq_ignore_ascii_case(locale));
     }

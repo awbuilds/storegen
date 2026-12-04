@@ -24,6 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             update_cache: true,
             output_root: project.output_root(),
             merge_manifest: false,
+            cache_prefix: "",
         },
     )?;
     println!(

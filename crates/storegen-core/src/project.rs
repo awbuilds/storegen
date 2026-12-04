@@ -124,6 +124,102 @@ impl Project {
         Ok(plan)
     }
 
+    /// Build 1920×1080 landscape promo stills for every screenshot slide.
+    ///
+    /// Promo frames reuse the feature-graphic composition so one deck produces a
+    /// consistent 16:9 set for trailers, social posts, and press kits. They are
+    /// written under `<output>/promo/` with their own manifest.
+    pub fn plan_promo(&self) -> Result<Plan> {
+        self.config.validate()?;
+        let default_locale = self.default_locale()?;
+        let mut plan = Plan::default();
+        for (platform, platform_config) in self.config.enabled_platforms() {
+            let mut locale_tags = platform_config.locales.clone();
+            if locale_tags.is_empty() {
+                locale_tags.push(default_locale.as_str().to_string());
+            }
+            let mut seen_locales = BTreeSet::new();
+            let mut locales = Vec::new();
+            for tag in locale_tags {
+                let locale = Locale::new(&tag)?;
+                if seen_locales.insert(locale.as_str().to_string()) {
+                    locales.push(locale);
+                }
+            }
+            let mut devices: Vec<String> = platform_config.devices.clone();
+            if devices.is_empty() {
+                devices.push("phone".to_string());
+            }
+            devices.retain(|device| !is_special_device(device));
+            let preset_id = format!("promo-{}-1920x1080", platform.as_str());
+            let preset = self.presets.get(&preset_id)?.clone();
+
+            for locale in &locales {
+                for device in &devices {
+                    let mut slides = Vec::new();
+                    for slide in &self.config.slides {
+                        let template = slide.template_kind()?;
+                        if template.asset_kind() != AssetKind::Screenshot
+                            || !slide.matches(platform, device, locale.as_str())
+                        {
+                            continue;
+                        }
+                        slides.push(slide);
+                    }
+                    if slides.is_empty() {
+                        continue;
+                    }
+                    plan.decks.push(DeckReport {
+                        platform,
+                        device: device.clone(),
+                        locale: locale.as_str().to_string(),
+                        screenshot_count: slides.len(),
+                    });
+                    let deck_len = slides.len();
+                    for (index, slide) in slides.into_iter().enumerate() {
+                        let position = index + 1;
+                        let mut promo_slide = slide.clone();
+                        promo_slide.template = "feature-graphic".to_string();
+                        let resolved = self.resolve_slide(
+                            &promo_slide,
+                            platform,
+                            device,
+                            locale,
+                            &default_locale,
+                            position,
+                            deck_len,
+                        )?;
+                        let output = PathBuf::from(platform.as_str())
+                            .join(device)
+                            .join(locale.as_str())
+                            .join(format!(
+                                "{position:02}-{}.{}",
+                                fsutil::slug(&slide.id),
+                                preset.format.extension()
+                            ));
+                        plan.jobs.push(RenderJob {
+                            platform,
+                            device: device.clone(),
+                            locale: locale.clone(),
+                            preset: preset.clone(),
+                            kind: AssetKind::Promo,
+                            slide: resolved,
+                            output,
+                            fingerprint: String::new(),
+                        });
+                    }
+                }
+            }
+        }
+        if plan.jobs.is_empty() {
+            plan.warnings.push(
+                "no promo jobs were planned; check platform, device, locale, and slide filters"
+                    .to_string(),
+            );
+        }
+        Ok(plan)
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn plan_screenshot_deck(
         &self,
@@ -232,7 +328,7 @@ impl Project {
                     "icon",
                     platform_config.presets.get("icon").map(String::as_str),
                 )?,
-                AssetKind::Screenshot => continue,
+                AssetKind::Screenshot | AssetKind::Promo => continue,
             };
             let icon_once = kind == AssetKind::Icon && output_layout == OutputLayout::Generic;
             if icon_once && locale.as_str() != default_locale.as_str() {
@@ -583,9 +679,9 @@ fn special_output(
     let name = match kind {
         AssetKind::FeatureGraphic => "featureGraphic",
         AssetKind::Icon => "icon",
-        AssetKind::Screenshot => {
+        AssetKind::Screenshot | AssetKind::Promo => {
             return Err(Error::Invalid(
-                "screenshot has no special output".to_string(),
+                "this asset kind has no special output".to_string(),
             ));
         }
     };
@@ -1013,5 +1109,32 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+    #[test]
+    fn promo_plan_uses_landscape_feature_graphic_frames() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = init(
+            &dir.path().join("store-assets"),
+            "Promo Test",
+            "dev.storegen.promo",
+            false,
+        )
+        .unwrap();
+        let normal = project.plan().unwrap();
+        let screenshots = normal
+            .jobs
+            .iter()
+            .filter(|job| job.kind == AssetKind::Screenshot)
+            .count();
+        let promo = project.plan_promo().unwrap();
+        assert_eq!(promo.jobs.len(), screenshots);
+        assert!(!promo.jobs.is_empty());
+        for job in &promo.jobs {
+            assert_eq!(job.kind, AssetKind::Promo);
+            assert_eq!(job.preset.width, 1920);
+            assert_eq!(job.preset.height, 1080);
+            assert_eq!(job.slide.template, TemplateKind::FeatureGraphic);
+            assert!(job.output.starts_with("android/phone"));
+        }
     }
 }
