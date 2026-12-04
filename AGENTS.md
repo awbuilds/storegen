@@ -118,7 +118,7 @@ Key entry points:
 - `crates/storegen-templates/src/templates.rs` — the nine Rune views.
 - `crates/storegen-templates/src/renderer.rs` — `Gpu::headless`, `Offscreen`, `Runtime`, `Renderer`, panic boundary.
 - `presets/android.toml`, `presets/apple.toml` — store sizes and limits. These are embedded in `storegen-core`; update both the TOML and any preset tests.
-- `.github/workflows/ci.yml` — fmt, clippy, tests, sample render check, validation.
+- `.github/workflows/ci.yml` — macOS `test` job plus a Linux `linux` job (Rune packages, fmt, clippy, tests, doctor, sample render/check/validate).
 - `.github/workflows/pages.yml` — static site deployment.
 
 ## Conventions

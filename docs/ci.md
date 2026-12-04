@@ -4,6 +4,17 @@ Storegen is designed to run in CI without a browser or a display server. The rep
 
 The committed sample `out/manifest.json` is generated on the developer’s macOS reference. GitHub’s macOS runners can use a different OS/GPU stack, so CI does not compare against that manifest directly: it renders a CI-local manifest, then checks that a second render on the same runner is byte-identical. This is the same-platform determinism contract, and it keeps the repository honest without pretending every macOS version rasterizes identically.
 
+## Linux job
+
+The `linux` job runs on `ubuntu-latest` and installs Rune’s documented Linux packages:
+
+```sh
+sudo apt-get install -y --no-install-recommends \
+  mesa-vulkan-drivers libvulkan1 libxkbcommon-dev libwayland-dev
+```
+
+It then runs `cargo fmt`, clippy with `-D warnings`, the full workspace test suite, `storegen doctor`, and a sample render → determinism check → strict validation against a Linux-local output directory. Lavapipe supplies the Vulkan device. Linux image bytes may differ from the macOS reference; the job checks same-runner determinism and store constraints, not cross-platform pixel identity.
+
 ## Minimal workflow
 
 ```yaml
