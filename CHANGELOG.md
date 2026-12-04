@@ -7,6 +7,7 @@ All notable changes to Storegen are documented here. The format follows [Keep a 
 ### Changed
 
 - CI now runs a Linux job on `ubuntu-latest` with Rune's documented Vulkan/windowing packages, including fmt, clippy, workspace tests, doctor, and a sample render/check/validate on lavapipe.
+- CI now runs a Windows job on `windows-latest` (WARP) with fmt, `cargo check`, clippy, and the workspace test suite.
 
 ### Fixed
 
