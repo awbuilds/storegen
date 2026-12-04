@@ -57,7 +57,7 @@ storegen validate --project store-assets --strict
 
 ## Secrets
 
-Do not put Play service-account JSON, App Store Connect keys, keystores, or signing passwords in the public Storegen repo. Storegen 0.1.0 does not upload to stores. Keep upload credentials in the app repository or your CI secret store.
+Do not put Play service-account JSON, App Store Connect keys, keystores, or signing passwords in the public Storegen repo. Storegen 0.2.0 does not upload to stores. Keep upload credentials in the app repository or your CI secret store.
 
 ## JSON output
 
