@@ -11,6 +11,7 @@ Recent-project launcher.
 - `storegen edit` no longer requires `--project`; it opens the current deck or a recent-project launcher.
 - Project discovery checks the current directory and `./store-assets`.
 - The launcher lists recent decks with name and path, plus the current folder when it holds a project.
+- **Open folder…** uses the native folder picker to open and remember any deck.
 - **All projects** in the deck sidebar returns to the launcher.
 - Recent projects persist per user in the platform config directory (`STOREGEN_CONFIG_DIR` overrides it), de-duplicate by canonical path, cap at 12, and prune missing folders.
 - `storegen-core` gains `recent` with load/save, remember, and prune tests.
@@ -21,7 +22,6 @@ Recent-project launcher.
 
 ### Known limitations
 
-- The launcher has no native file picker yet; open a new deck once with `--project` to remember it.
 - Promo frames, optional store upload, and cross-platform CI hardening remain future work.
 
 ## [0.5.0] — 2026-12-04

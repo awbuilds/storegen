@@ -37,7 +37,7 @@ Each app keeps its own `store-assets/` folder with a **project.toml**, localized
 
 ## Status
 
-**v0.6.0 adds a recent-project launcher.** Run `storegen edit` without `--project` to open the current deck when there is one, or a launcher with your recent decks. It builds on v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
+**v0.6.0 adds a recent-project launcher.** Run `storegen edit` without `--project` to open the current deck when there is one, or a launcher with your recent decks and a native folder picker. It builds on v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
 
 The project is macOS-first. Linux and Windows are supported through Rune’s wgpu backends; the macOS Apple-silicon path is the reference for deterministic output.
 

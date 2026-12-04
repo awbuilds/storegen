@@ -11,8 +11,8 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use rune::{
-    App, AppSpec, Color, Cx, El, KeyEvent, Phase, Pixels, ScrollSpec, TextEdit, TextStyle, Tx,
-    Waker, col, el, row, spacer, text, text_input,
+    App, AppSpec, Color, Cx, El, FileDialogOptions, KeyEvent, Phase, Pixels, ScrollSpec, TextEdit,
+    TextStyle, Tx, Waker, col, el, row, spacer, text, text_input,
 };
 use serde::{Deserialize, Serialize};
 use storegen_core::config::{ProjectConfig, SlideConfig};
@@ -1811,9 +1811,52 @@ fn launcher_view(state: &EditorState) -> El {
                 ),
         )
         .child(
-            text("Open a project")
-                .font(TextStyle::new(20.0, 650.0))
-                .color(TEXT),
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text("Open a project")
+                        .font(TextStyle::new(20.0, 650.0))
+                        .color(TEXT)
+                        .grow(1.0),
+                )
+                .child(
+                    el().key("open-folder")
+                        .h(32.0)
+                        .px(12.0)
+                        .center()
+                        .radius(8.0)
+                        .border(1.0, LINE)
+                        .fill(PANEL)
+                        .on_press_tx(|_s: &mut EditorState, tx: &mut Tx| {
+                            tx.open_folder(
+                                FileDialogOptions {
+                                    title: "Open a Storegen project".to_string(),
+                                    ..Default::default()
+                                },
+                                |s: &mut EditorState, result, _| match result {
+                                    Ok(Some(path)) => {
+                                        if let Err(error) = s.open_project(&path) {
+                                            s.launcher_message = format!(
+                                                "Could not open {}: {error}",
+                                                path.display()
+                                            );
+                                        }
+                                    }
+                                    Ok(None) => {}
+                                    Err(error) => {
+                                        s.launcher_message =
+                                            format!("File picker failed: {error}");
+                                    }
+                                },
+                            );
+                        })
+                        .child(
+                            text("Open folder…")
+                                .font(TextStyle::new(11.0, 570.0))
+                                .color(TEXT),
+                        ),
+                ),
         )
         .child(
             text("Recent decks are remembered per user. Pass --project to open any store-assets folder.")

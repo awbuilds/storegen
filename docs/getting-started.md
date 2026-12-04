@@ -67,7 +67,7 @@ storegen edit                  # current deck, or the recent-project launcher
 storegen edit --project store-assets
 ```
 
-Storegen Studio is the native editor: a recent-project launcher, platform/device/locale selection, isolated/connected canvas, copy and style controls, drag reorder, duplicate/delete, reveal or clear the resolved screenshot, drops scoped to one or all locales, device capture, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. **All projects** returns to the launcher. Use `-- --snap out.png` to render the editor headlessly for QA.
+Storegen Studio is the native editor: a recent-project launcher with a native folder picker, platform/device/locale selection, isolated/connected canvas, copy and style controls, drag reorder, duplicate/delete, reveal or clear the resolved screenshot, drops scoped to one or all locales, device capture, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. **All projects** returns to the launcher. Use `-- --snap out.png` to render the editor headlessly for QA.
 
 ## Capture from a device
 
