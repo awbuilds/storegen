@@ -14,7 +14,7 @@ Rune is pre-release and is pinned to a revision in the workspace `Cargo.toml`. T
 
 ```sh
 cargo install --git https://github.com/awbuilds/storegen.git storegen-cli
-storegen --version   # storegen 0.3.0
+storegen --version   # storegen 0.4.0
 storegen doctor      # GPU, presets, fonts, project health
 ```
 
@@ -66,7 +66,19 @@ storegen render --project store-assets --only home --only insights
 storegen edit --project store-assets
 ```
 
-Storegen Studio is the native editor: platform/device/locale selection, isolated/connected canvas, copy and style controls, reorder/duplicate/delete, screenshot drops scoped to one or all locales, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. Use `-- --snap out.png` to render the editor headlessly for QA.
+Storegen Studio is the native editor: platform/device/locale selection, isolated/connected canvas, copy and style controls, reorder/duplicate/delete, screenshot drops scoped to one or all locales, device capture, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. Use `-- --snap out.png` to render the editor headlessly for QA.
+
+## Capture from a device
+
+With Android platform-tools installed and an emulator or device connected:
+
+```sh
+storegen capture --list
+storegen capture --project store-assets --only home --locale en-US
+storegen capture --project store-assets --only home --all-locales
+```
+
+The command verifies the PNG, writes it atomically, and records the screenshot path in `project.toml` when the slide had none. Use `--serial` to choose between multiple devices, and `--from shot.png` to import an existing image instead of calling adb. Storegen Studio exposes the same action as **Capture device** under the canvas.
 
 ## Preview
 

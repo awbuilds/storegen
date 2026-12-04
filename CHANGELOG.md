@@ -2,6 +2,32 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.4.0] — 2026-12-04
+
+Device capture.
+
+### Added
+
+- `storegen capture` captures from a connected Android device through adb, or reads a file with `--from`.
+- `--list`, `--serial`, `--platform`, `--device`, `--locale`, `--only`, and `--all-locales` scope the capture.
+- Captures create `screenshots/<platform>/<device>/{locale}/<slide>.png` when a slide has no screenshot and update `project.toml` atomically.
+- Storegen Studio queues captures from a **Capture device** action under the canvas; the preview refreshes when the queue finishes.
+- `storegen doctor` reports adb availability.
+- Capture is bounded to 64 MB, verifies the image header, and times out a stuck adb process.
+
+### Changed
+
+- Workspace version is `0.4.0`.
+- The editor status bar stays visible at the default window size; the canvas no longer pushes it below the viewport.
+- `Project::asset_path` accepts new files under a symlinked project root while still rejecting escapes.
+- Render check and doctor JSON failures now emit exactly one JSON object.
+
+### Known limitations
+
+- Capture is Android only; use `--from` with `xcrun simctl io booted screenshot` for an iOS simulator.
+- adb must be installed separately (Android platform-tools); Storegen does not bundle it.
+- Promo frames, optional store upload, multi-app library, and cross-platform CI hardening remain future work.
+
 ## [0.3.0] — 2026-12-04
 
 Editor loop completion.
@@ -110,6 +136,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.4.0]: https://github.com/awbuilds/storegen
 [0.3.0]: https://github.com/awbuilds/storegen
 [0.2.0]: https://github.com/awbuilds/storegen
 [0.1.0]: https://github.com/awbuilds/storegen

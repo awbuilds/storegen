@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.3.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.4.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -40,7 +40,17 @@ Storegen is deliberately small at 0.3.0. The goal is one trustworthy renderer, o
 - Cmd/Ctrl+S, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, and Cmd/Ctrl+R.
 - Version 0.3.0; no tag or release.
 
-Next: adb capture, optional Play upload, promo frames, multi-app library, and cross-platform CI hardening.
+## v0.4.0 — device capture (shipped)
+
+- `storegen capture` takes a screenshot from a connected Android emulator or device through `adb exec-out screencap -p`.
+- `--list`, `--serial`, `--device`, `--locale`, `--only`, and `--all-locales` control the target.
+- `--from shot.png` imports an existing image for CI, scripted decks, and non-Android platforms.
+- Captures are verified, size-bounded, written atomically, and recorded in `project.toml` when a slide has no screenshot path.
+- Storegen Studio has a **Capture device** action that queues the capture and refreshes the preview.
+- `storegen doctor` reports adb availability without treating a missing adb as a failure.
+- Version 0.4.0; no tag or release.
+
+Next: optional Play upload, promo frames, multi-app library, and cross-platform CI hardening.
 
 ## Later
 

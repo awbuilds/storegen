@@ -44,7 +44,7 @@
   <main id="docs">
     <section class="docs-hero">
       <div class="wrap">
-        <p class="eyebrow"><span class="dot"></span> v0.3.0 · CLI + renderer + editor · MIT</p>
+        <p class="eyebrow"><span class="dot"></span> v0.4.0 · CLI + renderer + editor · MIT</p>
         <h1>Documentation</h1>
         <p class="lede">Everything needed to go from an empty folder to validated store assets — and to keep the pipeline honest in CI.</p>
       </div>
@@ -73,7 +73,7 @@
 
       <article class="docs-body">
         <h2 id="quickstart">Quick start</h2>
-        <p>Storegen 0.3.0 is a native CLI, renderer, and editor. It builds a deck from one <code>project.toml</code>, renders it with Rune’s offscreen GPU path, and validates the result against versioned store presets.</p>
+        <p>Storegen 0.4.0 is a native CLI, renderer, and editor. It builds a deck from one <code>project.toml</code>, renders it with Rune’s offscreen GPU path, and validates the result against versioned store presets.</p>
         <div class="code-panel">
           <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>terminal</span><button class="copy" data-copy="storegen init &quot;My App&quot;&#10;storegen render --project store-assets --verbose&#10;storegen validate --project store-assets --strict">copy</button></div>
 <pre><span class="g">$</span> storegen init <span class="v">"My App"</span>
@@ -121,12 +121,13 @@
           <tbody>
             <tr><td><code>storegen init &lt;name&gt;</code></td><td>Scaffold <code>store-assets/</code> with a working sample deck. <code>--dir</code>, <code>--package</code>, <code>--force</code>.</td></tr>
             <tr><td><code>storegen import &lt;json&gt;</code></td><td>Migrate a legacy <code>app-store-screenshots.json</code>. Copies screenshots and reports unmapped fields.</td></tr>
+            <tr><td><code>storegen capture</code></td><td>Capture from a connected Android device through adb, or import a file with <code>--from</code>. Scope: <code>--platform</code>, <code>--device</code>, <code>--locale</code>, <code>--only</code>, <code>--all-locales</code>, <code>--serial</code>. List devices with <code>--list</code>.</td></tr>
             <tr><td><code>storegen render</code></td><td>Render every planned asset. Filters: <code>--platform</code>, <code>--device</code>, <code>--locale</code>, <code>--only</code>. Output: <code>--out</code>. Cache: <code>--force</code>.</td></tr>
             <tr><td><code>storegen render --check</code></td><td>Render into a temporary directory and compare hashes with the committed manifest. Exit 1 on drift.</td></tr>
             <tr><td><code>storegen validate --strict</code></td><td>Validate dimensions, alpha, file size, deck counts, copy, contrast, manifest hashes. Warnings fail with <code>--strict</code>.</td></tr>
-            <tr><td><code>storegen edit</code></td><td>Open Storegen Studio: deck list, live canvas, copy inspector, template/style controls, reorder/duplicate/delete, autosave, undo/redo, and background render/validate.</td></tr>
+            <tr><td><code>storegen edit</code></td><td>Open Storegen Studio: deck list, isolated/connected canvas, copy inspector, template/style controls, reorder/duplicate/delete, screenshot drops, device capture, compare, queue, validation, autosave, and undo/redo.</td></tr>
             <tr><td><code>storegen preview</code></td><td>Open a read-only native Rune window for one slide.</td></tr>
-            <tr><td><code>storegen doctor</code></td><td>Report GPU availability, Rune revision, preset age, output writability, and project health.</td></tr>
+            <tr><td><code>storegen doctor</code></td><td>Report GPU availability, adb status, Rune revision, preset age, output writability, and project health.</td></tr>
           </tbody>
         </table></div>
         <p>Add <code>--json</code> anywhere for one machine-readable object on stdout. Logs go to stderr. Exit code 0 means success; nonzero means config, render, or validation failure. A caught internal panic exits nonzero with a clean message.</p>
@@ -218,6 +219,17 @@ subheadline = <span class="v">"Live latency, jitter, loss, and DNS."</span></pre
         <p>The importer handles schema v1/v2, per-device decks, localized copy, primary and secondary screenshots, connected-canvas flags, app icons, and legacy transform rectangles. It copies screenshots into the new project and reports every field it cannot represent — it never silently drops data.</p>
         <div class="callout"><strong>Visual equivalence, not pixel identity.</strong> Text is re-laid out with Rune instead of HTML, so imported decks are visually equivalent rather than byte-identical to the old browser export. Transform rectangles are preserved as layout overrides where possible.</div>
 
+        <h2 id="capture">Capture from a device</h2>
+        <div class="code-panel">
+          <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>capture</span></div>
+<pre><span class="g">$</span> storegen capture <span class="a">--list</span>
+<span class="g">$</span> storegen capture <span class="a">--project</span> store-assets <span class="a">--only</span> home <span class="a">--locale</span> en-US
+<span class="g">$</span> storegen capture <span class="a">--project</span> store-assets <span class="a">--only</span> home <span class="a">--all-locales</span>
+<span class="g">$</span> storegen capture <span class="a">--project</span> store-assets <span class="a">--only</span> home <span class="a">--from</span> shot.png</pre>
+        </div>
+        <p><code>storegen capture</code> reads the current screen with <code>adb exec-out screencap -p</code>, verifies the image header, and writes it atomically. A slide without a screenshot gets <code>screenshots/&lt;platform&gt;/&lt;device&gt;/{locale}/&lt;slide&gt;.png</code> and an updated <code>project.toml</code>; a slide with a <code>{locale}</code> path keeps it. Use <code>--serial</code> when multiple devices are attached, or <code>--from</code> for CI, scripted decks, and iOS simulator captures made with <code>xcrun simctl io booted screenshot</code>.</p>
+        <p>Capture is bounded to 64 MB, times out a stuck adb process, and never leaves a partial screenshot. Storegen does not bundle adb; install Android platform-tools to use live capture.</p>
+
         <h2 id="validation">Validation</h2>
         <p><code>storegen validate</code> checks the plan and the rendered files. Errors include wrong dimensions, alpha where forbidden, wrong format, file size, too many or too few screenshots, missing copy, missing outputs, and manifest hash drift. Warnings cover low contrast, unused screenshots, duplicate assets, long translations, and renderer-reported text overflow.</p>
         <p>Use <code>--strict</code> in CI to turn warnings into failures. Presets are a convenience, not a substitute for the stores’ published requirements.</p>
@@ -252,17 +264,18 @@ subheadline = <span class="v">"Live latency, jitter, loss, and DNS."</span></pre
         <p>Library code returns <code>Result</code> instead of panicking on bad input. The CLI installs a panic hook, catches unwinds at command and renderer boundaries, and exits nonzero with a readable message. Image size, count, and path traversal limits are enforced; writes are atomic.</p>
         <p>Report vulnerabilities privately following <a href="https://github.com/awbuilds/storegen/blob/main/SECURITY.md">SECURITY.md</a>. Do not open a public issue with a working exploit.</p>
 
-        <h2 id="roadmap">Roadmap &amp; limits in 0.3.0</h2>
+        <h2 id="roadmap">Roadmap &amp; limits in 0.4.0</h2>
         <ul>
           <li><strong>Included:</strong> CLI, nine templates, presets, import, validation, GPP/Fastlane/generic layouts, incremental cache, native editor, read-only preview, sample app, CI, MIT release skeleton.</li>
           <li><strong>Shipped in v0.1.0:</strong> deck list, live canvas, copy/template/style inspector, reorder/duplicate/delete, autosave, undo/redo, background render/validate, open output, headless snapshots.</li>
           <li><strong>Shipped in v0.2.0:</strong> screenshot drag-and-drop replacement and a toggleable safe-area overlay.</li>
           <li><strong>Shipped in v0.3.0:</strong> connected/isolated canvas, last-render compare, persistent render queue, clickable validation panel, per-locale drops, keyboard shortcuts.</li>
-          <li><strong>Next:</strong> adb capture, optional Play upload, promo frames, multi-app library, cross-platform CI hardening.</li>
-          <li><strong>Later:</strong> adb screenshot capture, optional Play Developer API upload, promo frames, multi-app library.</li>
+          <li><strong>Shipped in v0.4.0:</strong> Android device capture from the CLI and Studio, per-locale or all-locale writes, file import for CI, adb status in doctor.</li>
+          <li><strong>Next:</strong> optional Play upload, promo frames, multi-app library, cross-platform CI hardening.</li>
+          <li><strong>Later:</strong> optional Play Developer API upload, promo frames, multi-app library, signed binaries.</li>
           <li><strong>Not in scope:</strong> a general image editor, freeform vector design, store listing management, pricing, or upload credentials in the public repo.</li>
         </ul>
-        <p>Version 0.3.0 is a small, honest foundation: one renderer, one config, one validation path, and a complete native editor loop, with no browser. See the <a href="https://github.com/awbuilds/storegen/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">contributing guide</a>.</p>
+        <p>Version 0.4.0 is a small, honest foundation: one renderer, one config, one validation path, device capture, and a complete native editor loop, with no browser. See the <a href="https://github.com/awbuilds/storegen/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">contributing guide</a>.</p>
       </article>
     </div>
   </main>
@@ -281,7 +294,7 @@ subheadline = <span class="v">"Live latency, jitter, loss, and DNS."</span></pre
           <a href="https://github.com/awbuilds/storegen/blob/main/LICENSE">MIT License</a>
         </div>
       </div>
-      <small>© 2026 awbuilds · Storegen v0.3.0 · Built with Rust and Rune</small>
+      <small>© 2026 awbuilds · Storegen v0.4.0 · Built with Rust and Rune</small>
     </div>
   </footer>
   <script src="./app.js" defer></script>
