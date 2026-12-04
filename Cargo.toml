@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -19,10 +19,10 @@ authors = ["awbuilds"]
 readme = "README.md"
 
 [workspace.dependencies]
-storegen-core = { path = "crates/storegen-core", version = "0.6.0" }
-storegen-import = { path = "crates/storegen-import", version = "0.6.0" }
-storegen-templates = { path = "crates/storegen-templates", version = "0.6.0" }
-storegen-app = { path = "crates/storegen-app", version = "0.6.0" }
+storegen-core = { path = "crates/storegen-core", version = "0.7.0" }
+storegen-import = { path = "crates/storegen-import", version = "0.7.0" }
+storegen-templates = { path = "crates/storegen-templates", version = "0.7.0" }
+storegen-app = { path = "crates/storegen-app", version = "0.7.0" }
 
 rune = { git = "https://github.com/anomalyco/rune", rev = "c56b9816d8d158be506981168018cf5421a5a4db", features = ["native-file-dialog"] }
 
