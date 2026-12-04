@@ -7,6 +7,11 @@ use storegen_core::model::TemplateKind;
 use crate::scene::Scene;
 
 pub fn view(s: &Scene, _: &mut Cx<Scene>) -> El {
+    build(s)
+}
+
+/// Build the element tree without a runtime, for the editor canvas.
+pub fn build(s: &Scene) -> El {
     let mut root = el().w_full().h_full().fill(s.palette.bg);
     root = match s.template {
         TemplateKind::ConnectedCanvas => {

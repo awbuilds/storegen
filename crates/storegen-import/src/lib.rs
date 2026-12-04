@@ -488,7 +488,7 @@ pub fn import(legacy_json: &Path, out_dir: &Path, force: bool) -> Result<ImportR
     if root.get("crossScreenMockupsByDevice").is_some() {
         report.unmapped.push(UnmappedField {
             path: "crossScreenMockupsByDevice".to_string(),
-            reason: "connected-canvas mockup crops are not imported in v0.0.1; re-add them as secondary screenshots".to_string(),
+            reason: "connected-canvas mockup crops are not imported in this version; re-add them as secondary screenshots".to_string(),
             value: preview(root.get("crossScreenMockupsByDevice").unwrap_or(&Value::Null)),
         });
     }
