@@ -127,7 +127,9 @@ impl Scene {
             }
             TemplateKind::FeatureGraphic => {
                 if job.slide.layout.caption.is_none() {
-                    caption_rect = [width * 0.065, height * 0.18, width * 0.57, height * 0.64];
+                    // Keep the same vertical centre while leaving headroom for
+                    // script fallback fonts with slightly taller line metrics.
+                    caption_rect = [width * 0.065, height * 0.15, width * 0.57, height * 0.70];
                 }
                 if job.slide.layout.device.is_none() {
                     device_rect = [width * 0.72, height * 0.16, width * 0.22, height * 0.68];

@@ -17,6 +17,57 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  linux:
+    name: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Rune's documented Linux packages for lavapipe/Vulkan plus the windowing
+      # link libraries its headless and editor paths need at build time.
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1 libxkbcommon-dev libwayland-dev
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+
+      - name: Cache cargo and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: storegen-linux
+          cache-on-failure: true
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests (unit, import, templates, CLI, headless render)
+        run: cargo test --workspace --locked
+
+      - name: Doctor
+        run: cargo run --locked -p storegen-cli -- doctor --json
+
+      # The committed manifest is the macOS reference. This job proves the same
+      # pipeline renders and validates on Linux with Vulkan/lavapipe, and that
+      # the run is byte-stable for the same runner.
+      - name: Sample render (Linux reference)
+        run: cargo run --locked -p storegen-cli -- render --project examples/sample-app/store-assets --out target/linux-store-assets --force
+
+      - name: Sample determinism check
+        run: cargo run --locked -p storegen-cli -- render --project examples/sample-app/store-assets --out target/linux-store-assets --check
+
+      - name: Sample strict validation
+        run: cargo run --locked -p storegen-cli -- validate --project examples/sample-app/store-assets --out target/linux-store-assets --strict
+
   test:
     name: test
     runs-on: macos-latest

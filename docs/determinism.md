@@ -43,6 +43,8 @@ The fingerprint includes the preset, template, copy, layout, brand, theme, proje
 - Windows/Linux use wgpu backends; anti-aliasing and text rasterization can differ.
 - The manifest records what was produced; it does not claim cross-platform identity.
 - If you commit outputs generated on one platform, run CI on that platform (or regenerate and document the platform-specific manifest). The repository CI renders a CI-local manifest twice and compares it; the committed sample manifest is the developer macOS reference.
+- Scripts outside Inter fall back to OS fonts, so line metrics can differ between macOS and Linux. Template caption boxes leave headroom, and `validate --strict` turns an overflow into an error before an asset ships.
+- CI runs the macOS `test` job and the Linux `linux` job (Vulkan/lavapipe); neither compares its image bytes with the other platform's manifest.
 
 ## Reproducing the sample
 
