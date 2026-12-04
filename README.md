@@ -37,7 +37,7 @@ Each app keeps its own `store-assets/` folder with a **project.toml**, localized
 
 ## Status
 
-**v0.7.0 lets you create and replace without leaving Studio.** The launcher can start a new deck and the screenshot inspector can replace an asset through the native image picker. It builds on v0.6.0 recent projects, v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
+**v0.8.0 brings legacy import into Studio.** The launcher can create a new deck, import an existing `app-store-screenshots.json`, or open a recent one; the screenshot inspector can replace an asset through the native image picker. It builds on v0.7.0 create-and-pick, v0.6.0 recent projects, v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
 
 The project is macOS-first. Linux and Windows are supported through Rune’s wgpu backends; the macOS Apple-silicon path is the reference for deterministic output.
 
@@ -68,7 +68,7 @@ The committed sample manifest is the macOS developer reference. On a different O
 
 ## Storegen Studio
 
-`storegen edit` opens the native editor on the current deck, or a recent-project launcher when the current folder is not a deck. Pass `--project store-assets` to open one directly. Studio has a launcher that can create a new deck, a deck list with drag reorder, isolated/connected canvas, copy and style inspector, screenshot reveal/replace/clear, scoped drops, device capture, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
+`storegen edit` opens the native editor on the current deck, or a recent-project launcher when the current folder is not a deck. Pass `--project store-assets` to open one directly. Studio has a launcher that can create or import a deck, a deck list with drag reorder, isolated/connected canvas, copy and style inspector, screenshot reveal/replace/clear, scoped drops, device capture, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
 
 <p align="center">
   <img src="website/assets/gallery/editor.png" alt="Storegen Studio editor" width="100%" />
@@ -148,7 +148,7 @@ One project per app. A platform declares devices, locales, and an output layout.
 
 ## Templates and presets
 
-Nine templates ship in v0.7.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
+Nine templates ship in v0.8.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
 
 Presets are embedded, versioned, and validate exact pixel dimensions, format, alpha rules, file size, and screenshot counts. Bundled sizes include Android phone/tall/7-inch/10-inch, Play feature graphic and icon, iPhone 6.9/6.5, and iPad 13-inch. See [docs/presets.md](docs/presets.md).
 
