@@ -2,6 +2,28 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.5.0] — 2026-12-04
+
+Editor polish.
+
+### Added
+
+- Drag a slide in the deck list to reorder it; the whole gesture is one undo step.
+- The inspector shows the resolved screenshot path for the current platform, device, and locale.
+- Reveal opens the resolved screenshot in the system file manager; Clear removes the configured path without deleting the asset.
+- `Project::resolved_screenshot_path` follows locale fallbacks and validates paths.
+
+### Changed
+
+- Screenshot drops resolve their destination through `Project::asset_path`, so a malformed project path cannot escape the project.
+- Workspace version is `0.5.0`.
+
+### Known limitations
+
+- Dragging snaps by row height; long filtered decks may need a second nudge.
+- Clearing a screenshot leaves the file on disk by design.
+- Promo frames, optional store upload, multi-app library, and cross-platform CI hardening remain future work.
+
 ## [0.4.0] — 2026-12-04
 
 Device capture.
@@ -136,6 +158,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.5.0]: https://github.com/awbuilds/storegen
 [0.4.0]: https://github.com/awbuilds/storegen
 [0.3.0]: https://github.com/awbuilds/storegen
 [0.2.0]: https://github.com/awbuilds/storegen

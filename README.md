@@ -37,7 +37,7 @@ Each app keeps its own `store-assets/` folder with a **project.toml**, localized
 
 ## Status
 
-**v0.4.0 adds device capture.** `storegen capture` pulls a screenshot from a connected Android emulator or device, writes it atomically into the selected slide, and creates or updates the `{locale}` screenshot path. It joins the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
+**v0.5.0 polishes the editor.** Drag slides to reorder (one undo step), inspect the resolved screenshot path, reveal it in the file manager, or clear it without deleting the file. It builds on v0.4.0 device capture and the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, legacy deck import, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
 
 The project is macOS-first. Linux and Windows are supported through Rune’s wgpu backends; the macOS Apple-silicon path is the reference for deterministic output.
 
@@ -68,7 +68,7 @@ The committed sample manifest is the macOS developer reference. On a different O
 
 ## Storegen Studio
 
-`storegen edit --project store-assets` opens the native editor: deck list, isolated/connected canvas, copy and style inspector, reorder/duplicate/delete, scoped screenshot drops, device capture, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
+`storegen edit --project store-assets` opens the native editor: deck list with drag reorder, isolated/connected canvas, copy and style inspector, screenshot reveal/clear, scoped drops, device capture, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
 
 <p align="center">
   <img src="website/assets/gallery/editor.png" alt="Storegen Studio editor" width="100%" />
@@ -148,7 +148,7 @@ One project per app. A platform declares devices, locales, and an output layout.
 
 ## Templates and presets
 
-Nine templates ship in v0.4.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
+Nine templates ship in v0.5.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
 
 Presets are embedded, versioned, and validate exact pixel dimensions, format, alpha rules, file size, and screenshot counts. Bundled sizes include Android phone/tall/7-inch/10-inch, Play feature graphic and icon, iPhone 6.9/6.5, and iPad 13-inch. See [docs/presets.md](docs/presets.md).
 
