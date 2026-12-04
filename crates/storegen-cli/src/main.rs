@@ -112,6 +112,9 @@ struct RenderArgs {
     /// Ignore the incremental cache.
     #[arg(long)]
     force: bool,
+    /// Merge this render's entries into the existing manifest instead of replacing it.
+    #[arg(long)]
+    merge_manifest: bool,
 }
 
 #[derive(Args, Debug)]
@@ -157,6 +160,9 @@ fn main() -> ExitCode {
     match result {
         Ok(Ok(())) => ExitCode::SUCCESS,
         Ok(Err(error)) => {
+            if matches!(&error, Error::Reported) {
+                return ExitCode::FAILURE;
+            }
             if json {
                 let chain = error_chain(&error);
                 println!(
@@ -386,6 +392,7 @@ fn run_render(args: RenderArgs, json_output: bool) -> Result<()> {
             force: args.force || args.check,
             output_root: output_root.clone(),
             update_cache: !args.check,
+            merge_manifest: args.merge_manifest && !args.check,
         },
     )?;
 
@@ -524,6 +531,8 @@ fn run_validate(args: ValidateArgs, json_output: bool) -> Result<()> {
     }
     if report.ok(args.strict) {
         Ok(())
+    } else if json_output {
+        Err(Error::Reported)
     } else {
         Err(Error::Message(format!(
             "validation failed with {} error(s) and {} warning(s)",

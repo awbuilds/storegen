@@ -6,14 +6,15 @@
 //! validation are delegated to the CLI in a background thread so the window
 //! stays responsive.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use rune::{
-    App, AppSpec, Color, Cx, El, ScrollSpec, TextEdit, TextStyle, Tx, Waker, col, el, row, spacer,
-    text, text_input,
+    App, AppSpec, Color, Cx, El, KeyEvent, Pixels, ScrollSpec, TextEdit, TextStyle, Tx, Waker, col,
+    el, row, spacer, text, text_input,
 };
+use serde::{Deserialize, Serialize};
 use storegen_core::config::{ProjectConfig, SlideConfig};
 use storegen_core::copy::{CopyCatalog, is_key};
 use storegen_core::error::{Error, Result};
@@ -65,18 +66,83 @@ const ACCENT: Color = Color {
     b: 1.0,
     a: 1.0,
 };
+const ERROR: Color = Color {
+    r: 0.95,
+    g: 0.12,
+    b: 0.12,
+    a: 1.0,
+};
+const WARNING: Color = Color {
+    r: 0.96,
+    g: 0.58,
+    b: 0.10,
+    a: 1.0,
+};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 enum TaskKind {
     Render,
     Validate,
 }
 
-#[derive(Clone, Debug, Default)]
-struct TaskState {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+enum QueueStatus {
+    Pending,
+    Running,
+    Done,
+    Failed,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct QueueItem {
+    id: u64,
+    kind: TaskKind,
+    slide_id: Option<String>,
+    label: String,
+    status: QueueStatus,
+    message: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct QueueState {
+    items: Vec<QueueItem>,
+    next_id: u64,
     running: bool,
-    result: String,
-    reported: bool,
+    #[serde(default)]
+    generation: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CanvasMode {
+    Isolated,
+    Connected,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CompareMode {
+    Off,
+    Split,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DropScope {
+    CurrentLocale,
+    AllLocales,
+}
+
+struct Baseline {
+    pixels: Pixels,
+    width: f32,
+    height: f32,
+    slide_id: String,
+}
+
+#[derive(Clone, Debug)]
+struct ValidationIssueView {
+    severity: String,
+    code: String,
+    message: String,
+    slide: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -106,6 +172,11 @@ struct EditorInner {
     dark: bool,
     drop_over: bool,
     show_safe_area: bool,
+    canvas_mode: CanvasMode,
+    compare: CompareMode,
+    drop_scope: DropScope,
+    connected: Vec<(usize, storegen_templates::Scene)>,
+    baseline: Option<Baseline>,
     dirty: bool,
     last_edit: f64,
     preview_dirty: bool,
@@ -117,7 +188,10 @@ struct EditorInner {
 pub struct EditorState {
     inner: Option<EditorInner>,
     fields: Fields,
-    task: Arc<Mutex<TaskState>>,
+    queue: Arc<Mutex<QueueState>>,
+    queue_file: PathBuf,
+    validation: Arc<Mutex<Vec<ValidationIssueView>>>,
+    last_generation: u64,
     waker: Option<Waker>,
 }
 
@@ -126,7 +200,10 @@ impl EditorState {
         Self {
             inner: None,
             fields: Fields::default(),
-            task: Arc::new(Mutex::new(TaskState::default())),
+            queue: Arc::new(Mutex::new(QueueState::default())),
+            queue_file: PathBuf::new(),
+            validation: Arc::new(Mutex::new(Vec::new())),
+            last_generation: 0,
             waker: None,
         }
     }
@@ -147,6 +224,11 @@ impl EditorState {
             dark: true,
             drop_over: false,
             show_safe_area: false,
+            canvas_mode: CanvasMode::Isolated,
+            compare: CompareMode::Off,
+            drop_scope: DropScope::CurrentLocale,
+            connected: Vec::new(),
+            baseline: None,
             dirty: false,
             last_edit: 0.0,
             preview_dirty: true,
@@ -155,10 +237,19 @@ impl EditorState {
             future: Vec::new(),
         };
         inner.refresh_deck()?;
+        let queue_file = inner
+            .project
+            .root
+            .join(".storegen-cache")
+            .join("editor-queue.json");
+        let queue = load_queue(&queue_file);
         let mut state = Self {
             inner: Some(inner),
             fields: Fields::default(),
-            task: Arc::new(Mutex::new(TaskState::default())),
+            queue: Arc::new(Mutex::new(queue)),
+            queue_file,
+            validation: Arc::new(Mutex::new(Vec::new())),
+            last_generation: 0,
             waker: None,
         };
         state.sync_from_selection();
@@ -285,6 +376,44 @@ impl EditorState {
                 inner.preview_dirty = false;
             }
         }
+        self.refresh_baseline(false);
+    }
+
+    fn refresh_baseline(&mut self, force: bool) {
+        let Some(inner) = &mut self.inner else { return };
+        let Some(preview) = &inner.preview else {
+            return;
+        };
+        let Some(job) = inner.deck.get(inner.selected) else {
+            return;
+        };
+        let same = inner.baseline.as_ref().is_some_and(|baseline| {
+            baseline.slide_id == job.slide.id
+                && (baseline.width - preview.width).abs() < 0.5
+                && (baseline.height - preview.height).abs() < 0.5
+        });
+        if same && !force {
+            return;
+        }
+        let path = inner.project.output_root().join(&job.output);
+        let Ok(image) = image::open(&path) else {
+            inner.baseline = None;
+            return;
+        };
+        let width = preview.width.max(1.0) as u32;
+        let height = preview.height.max(1.0) as u32;
+        let rgba = image.to_rgba8();
+        let rgba = if rgba.width() == width && rgba.height() == height {
+            rgba
+        } else {
+            image::imageops::resize(&rgba, width, height, image::imageops::FilterType::Lanczos3)
+        };
+        inner.baseline = Some(Baseline {
+            pixels: Pixels::from_rgba(width, height, rgba.into_raw()),
+            width: preview.width,
+            height: preview.height,
+            slide_id: job.slide.id.clone(),
+        });
     }
 
     fn apply_field_edits(&mut self, now: f64) -> bool {
@@ -532,13 +661,46 @@ impl EditorState {
         }
     }
 
-    fn begin_task(&mut self, kind: TaskKind) {
+    fn enqueue_render_all(&mut self) {
+        let slides = self
+            .inner
+            .as_ref()
+            .map(|inner| {
+                inner
+                    .deck
+                    .iter()
+                    .map(|job| Some(job.slide.id.clone()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.enqueue(TaskKind::Render, slides);
+    }
+
+    fn enqueue_render_selected(&mut self) {
+        let slide = self.current_slide_index().and_then(|index| {
+            self.inner.as_ref().and_then(|inner| {
+                inner
+                    .project
+                    .config
+                    .slides
+                    .get(index)
+                    .map(|slide| slide.id.clone())
+            })
+        });
+        self.enqueue(TaskKind::Render, vec![slide]);
+    }
+
+    fn enqueue_validate(&mut self) {
+        self.enqueue(TaskKind::Validate, vec![None]);
+    }
+
+    fn enqueue(&mut self, kind: TaskKind, slides: Vec<Option<String>>) {
         self.apply_field_edits(0.0);
         if self.inner.as_ref().is_some_and(|inner| inner.dirty)
             && let Some(inner) = &mut self.inner
             && let Err(error) = inner.save()
         {
-            inner.status = format!("Save before run failed: {error}");
+            inner.status = format!("Save before queue failed: {error}");
             return;
         }
         let Some(inner) = &self.inner else { return };
@@ -551,37 +713,141 @@ impl EditorState {
                 return;
             }
         };
-        if self.task.lock().map(|task| task.running).unwrap_or(false) {
-            return;
-        }
         let root = inner.project.root.clone();
-        if let Ok(mut task) = self.task.lock() {
-            task.running = true;
-            task.result.clear();
-            task.reported = true;
-        }
+        let (queued, start) = {
+            let Ok(mut queue) = self.queue.lock() else {
+                return;
+            };
+            let mut queued = 0;
+            for slide in slides {
+                let label = match (&kind, &slide) {
+                    (TaskKind::Validate, _) => "Validate".to_string(),
+                    (_, Some(id)) => format!("Render {id}"),
+                    (_, None) => "Render".to_string(),
+                };
+                let id = queue.next_id;
+                queue.items.push(QueueItem {
+                    id,
+                    kind,
+                    slide_id: slide,
+                    label,
+                    status: QueueStatus::Pending,
+                    message: String::new(),
+                });
+                queue.next_id += 1;
+                queued += 1;
+            }
+            queue.generation += 1;
+            if queued == 0 {
+                (0, false)
+            } else if queue.running {
+                (queued, false)
+            } else {
+                queue.running = true;
+                (queued, true)
+            }
+        };
+        save_queue(&self.queue_file, &self.queue);
         if let Some(inner) = &mut self.inner {
-            inner.status = match kind {
-                TaskKind::Render => "Rendering every asset…".to_string(),
-                TaskKind::Validate => "Validating…".to_string(),
+            inner.status = if queued == 0 {
+                "Nothing queued".to_string()
+            } else {
+                format!("Queued {queued} job(s)")
             };
         }
-        let task = self.task.clone();
-        let waker = self.waker.clone();
-        std::thread::spawn(move || {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                run_cli(&exe, kind, &root)
-            }))
-            .unwrap_or_else(|_| "Command failed: internal error".to_string());
-            if let Ok(mut state) = task.lock() {
-                state.running = false;
-                state.result = result;
-                state.reported = false;
+        if start {
+            let queue = self.queue.clone();
+            let queue_file = self.queue_file.clone();
+            let validation = self.validation.clone();
+            let waker = self.waker.clone();
+            std::thread::spawn(move || {
+                process_queue(exe, root, queue, queue_file, validation, waker);
+            });
+        }
+    }
+
+    fn retry_queue_item(&mut self, id: u64) {
+        let Some(inner) = &self.inner else { return };
+        let exe = match std::env::current_exe() {
+            Ok(exe) => exe,
+            Err(error) => {
+                if let Some(inner) = &mut self.inner {
+                    inner.status = format!("Could not find the storegen binary: {error}");
+                }
+                return;
             }
-            if let Some(waker) = waker {
-                waker();
+        };
+        let start = {
+            let Ok(mut queue) = self.queue.lock() else {
+                return;
+            };
+            if let Some(item) = queue.items.iter_mut().find(|item| item.id == id) {
+                if item.status != QueueStatus::Failed {
+                    return;
+                }
+                item.status = QueueStatus::Pending;
+                item.message.clear();
+                queue.generation += 1;
             }
-        });
+            if queue
+                .items
+                .iter()
+                .any(|item| item.status == QueueStatus::Pending)
+                && !queue.running
+            {
+                queue.running = true;
+                true
+            } else {
+                false
+            }
+        };
+        save_queue(&self.queue_file, &self.queue);
+        if start {
+            let root = inner.project.root.clone();
+            let queue = self.queue.clone();
+            let queue_file = self.queue_file.clone();
+            let validation = self.validation.clone();
+            let waker = self.waker.clone();
+            std::thread::spawn(move || {
+                process_queue(exe, root, queue, queue_file, validation, waker);
+            });
+        }
+    }
+
+    fn clear_finished_queue(&mut self) {
+        if let Ok(mut queue) = self.queue.lock() {
+            queue
+                .items
+                .retain(|item| !matches!(item.status, QueueStatus::Done | QueueStatus::Failed));
+            queue.generation += 1;
+        }
+        save_queue(&self.queue_file, &self.queue);
+    }
+
+    fn select_slide_id(&mut self, slide_id: &str) {
+        let Some(inner) = &self.inner else { return };
+        if let Some(index) = inner.deck.iter().position(|job| job.slide.id == slide_id) {
+            self.select(index);
+        }
+    }
+
+    fn set_canvas_mode(&mut self, mode: CanvasMode) {
+        if let Some(inner) = &mut self.inner {
+            inner.canvas_mode = mode;
+        }
+        self.rebuild_preview();
+    }
+
+    fn set_compare_mode(&mut self, mode: CompareMode) {
+        if let Some(inner) = &mut self.inner {
+            inner.compare = mode;
+        }
+    }
+
+    fn set_drop_scope(&mut self, scope: DropScope) {
+        if let Some(inner) = &mut self.inner {
+            inner.drop_scope = scope;
+        }
     }
 
     fn toggle_safe_area(&mut self) {
@@ -632,6 +898,52 @@ impl EditorState {
             .unwrap_or_else(|| "screenshot".to_string());
         let platform = inner.platform.as_str().to_string();
         let device = inner.device.clone();
+        let current_locale = inner.locale.as_str().to_string();
+        let old_spec = inner
+            .project
+            .config
+            .slides
+            .get(index)
+            .and_then(|slide| slide.screenshot.clone());
+        let per_locale = old_spec
+            .as_deref()
+            .is_some_and(|spec| spec.contains("{locale}"));
+        let scope = inner.drop_scope;
+
+        if scope == DropScope::CurrentLocale {
+            if !per_locale {
+                inner.status =
+                    "This slide uses a fixed screenshot path; choose All locales instead"
+                        .to_string();
+                return;
+            }
+            let spec = old_spec.unwrap_or_default();
+            let rendered = spec
+                .replace("{platform}", &platform)
+                .replace("{device}", &device)
+                .replace("{locale}", &current_locale)
+                .replace("{slide}", &slide_id)
+                .replace("{id}", &slide_id);
+            let destination = inner.project.root.join(&rendered);
+            if let Some(parent) = destination.parent()
+                && let Err(error) = std::fs::create_dir_all(parent)
+            {
+                inner.status = format!("Could not create screenshot folder: {error}");
+                return;
+            }
+            if let Err(error) = storegen_core::fsutil::atomic_write(&destination, &bytes) {
+                inner.status = format!("Could not write screenshot: {error}");
+                return;
+            }
+            inner.dirty = true;
+            inner.preview_dirty = true;
+            inner.last_edit = 0.0;
+            inner.drop_over = false;
+            inner.status = format!("Screenshot replaced for {current_locale}");
+            self.rebuild_preview();
+            return;
+        }
+
         let locales = inner
             .project
             .config
@@ -639,7 +951,7 @@ impl EditorState {
             .get(inner.platform)
             .map(|config| config.locales.clone())
             .filter(|locales| !locales.is_empty())
-            .unwrap_or_else(|| vec![inner.locale.as_str().to_string()]);
+            .unwrap_or_else(|| vec![current_locale.clone()]);
         let file_name = format!("{}.{}", storegen_core::fsutil::slug(&slide_id), extension);
         let template = format!("screenshots/{platform}/{device}/{{locale}}/{file_name}");
         inner.push_history();
@@ -774,10 +1086,35 @@ impl EditorInner {
             .cloned()
             .ok_or_else(|| Error::Message(format!("no render job for slide {slide_id}")))?;
         let mut job = job;
-        let scale = (380.0 / job.preset.width as f32).min(600.0 / job.preset.height as f32);
+        let scale = (330.0 / job.preset.width as f32).min(560.0 / job.preset.height as f32);
         job.preset.width = (job.preset.width as f32 * scale).round().max(1.0) as u32;
         job.preset.height = (job.preset.height as f32 * scale).round().max(1.0) as u32;
         self.preview = Some(storegen_templates::Scene::build(&self.project, &job)?);
+        self.connected.clear();
+        if self.canvas_mode == CanvasMode::Connected {
+            let target_height = self
+                .preview
+                .as_ref()
+                .map(|scene| scene.height)
+                .unwrap_or(560.0);
+            let start = self.selected.saturating_sub(1);
+            let end = (self.selected + 1).min(self.deck.len().saturating_sub(1));
+            for index in start..=end {
+                let Some(next) = self.deck.get(index).cloned() else {
+                    continue;
+                };
+                if next.kind != storegen_core::model::AssetKind::Screenshot {
+                    continue;
+                }
+                let mut next = next;
+                let scale = target_height / next.preset.height as f32;
+                next.preset.width = (next.preset.width as f32 * scale).round().max(1.0) as u32;
+                next.preset.height = (next.preset.height as f32 * scale).round().max(1.0) as u32;
+                if let Ok(scene) = storegen_templates::Scene::build(&self.project, &next) {
+                    self.connected.push((index, scene));
+                }
+            }
+        }
         self.preview_dirty = false;
         Ok(())
     }
@@ -847,42 +1184,159 @@ fn apply_field(
     }
 }
 
-fn run_cli(exe: &Path, kind: TaskKind, root: &Path) -> String {
+fn load_queue(path: &Path) -> QueueState {
+    let mut queue: QueueState = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    queue.running = false;
+    for item in &mut queue.items {
+        if item.status == QueueStatus::Running {
+            item.status = QueueStatus::Pending;
+        }
+    }
+    queue.generation = queue.generation.saturating_add(1);
+    queue
+}
+
+fn save_queue(path: &Path, queue: &Arc<Mutex<QueueState>>) {
+    let Ok(state) = queue.lock() else { return };
+    let Ok(text) = serde_json::to_string_pretty(&*state) else {
+        return;
+    };
+    let _ = storegen_core::fsutil::atomic_write(path, format!("{text}\n").as_bytes());
+}
+
+fn process_queue(
+    exe: PathBuf,
+    root: PathBuf,
+    queue: Arc<Mutex<QueueState>>,
+    queue_file: PathBuf,
+    validation: Arc<Mutex<Vec<ValidationIssueView>>>,
+    waker: Option<Waker>,
+) {
+    loop {
+        let item = {
+            let Ok(mut state) = queue.lock() else { return };
+            let Some(item) = state
+                .items
+                .iter_mut()
+                .find(|item| item.status == QueueStatus::Pending)
+            else {
+                state.running = false;
+                state.generation = state.generation.saturating_add(1);
+                drop(state);
+                save_queue(&queue_file, &queue);
+                if let Some(waker) = &waker {
+                    waker();
+                }
+                return;
+            };
+            item.status = QueueStatus::Running;
+            let item = item.clone();
+            state.generation = state.generation.saturating_add(1);
+            item
+        };
+        save_queue(&queue_file, &queue);
+        if let Some(waker) = &waker {
+            waker();
+        }
+
+        let (ok, message, issues) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_queue_item(&exe, &root, &item)
+        }))
+        .unwrap_or_else(|_| {
+            (
+                false,
+                "Command failed: internal error".to_string(),
+                Vec::new(),
+            )
+        });
+
+        if !issues.is_empty()
+            && let Ok(mut current) = validation.lock()
+        {
+            *current = issues;
+        }
+
+        if let Ok(mut state) = queue.lock() {
+            if let Some(current) = state.items.iter_mut().find(|entry| entry.id == item.id) {
+                current.status = if ok {
+                    QueueStatus::Done
+                } else {
+                    QueueStatus::Failed
+                };
+                current.message = message;
+            }
+            state.generation = state.generation.saturating_add(1);
+        }
+        save_queue(&queue_file, &queue);
+        if let Some(waker) = &waker {
+            waker();
+        }
+    }
+}
+
+fn run_queue_item(
+    exe: &Path,
+    root: &Path,
+    item: &QueueItem,
+) -> (bool, String, Vec<ValidationIssueView>) {
     let mut command = Command::new(exe);
-    match kind {
+    match item.kind {
         TaskKind::Render => {
             command
                 .args(["render", "--project"])
                 .arg(root)
-                .arg("--force");
+                .arg("--force")
+                .arg("--merge-manifest");
+            if let Some(slide) = &item.slide_id {
+                command.arg("--only").arg(slide);
+            }
         }
         TaskKind::Validate => {
             command
                 .args(["validate", "--project"])
                 .arg(root)
-                .arg("--strict");
+                .arg("--strict")
+                .arg("--json");
         }
     }
     match command.output() {
         Ok(output) => {
             let stdout = String::from_utf8_lossy(&output.stdout);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            let mut text = String::new();
-            if output.status.success() {
-                text.push_str(match kind {
-                    TaskKind::Render => "Render complete. ",
-                    TaskKind::Validate => "Validation passed. ",
-                });
+            let ok = output.status.success();
+            let issues = if item.kind == TaskKind::Validate {
+                parse_validation(&stdout)
             } else {
-                text.push_str("Command failed. ");
+                Vec::new()
+            };
+            let mut message = if ok {
+                match item.kind {
+                    TaskKind::Render => "Render complete".to_string(),
+                    TaskKind::Validate => "Validation complete".to_string(),
+                }
+            } else if item.kind == TaskKind::Validate {
+                let errors = issues
+                    .iter()
+                    .filter(|issue| issue.severity == "error")
+                    .count();
+                let warnings = issues.len().saturating_sub(errors);
+                format!("Validation failed: {errors} error(s), {warnings} warning(s)")
+            } else {
+                "Command failed".to_string()
+            };
+            if !stdout.trim().is_empty() && item.kind == TaskKind::Render {
+                message.push_str(" · ");
+                message.push_str(stdout.trim());
             }
-            text.push_str(stdout.trim());
             if !stderr.trim().is_empty() {
-                text.push('\n');
-                text.push_str(stderr.trim());
+                message.push_str(" · ");
+                message.push_str(stderr.trim());
             }
-            if text.len() > 800 {
-                text = text
+            if message.len() > 800 {
+                message = message
                     .chars()
                     .rev()
                     .take(800)
@@ -891,10 +1345,37 @@ fn run_cli(exe: &Path, kind: TaskKind, root: &Path) -> String {
                     .rev()
                     .collect();
             }
-            text
+            (ok, message, issues)
         }
-        Err(error) => format!("Could not run the CLI: {error}"),
+        Err(error) => (false, format!("Could not run the CLI: {error}"), Vec::new()),
     }
+}
+
+fn parse_validation(stdout: &str) -> Vec<ValidationIssueView> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(stdout.trim()) else {
+        return Vec::new();
+    };
+    value
+        .get("report")
+        .and_then(|report| report.get("issues"))
+        .and_then(serde_json::Value::as_array)
+        .map(|issues| {
+            issues
+                .iter()
+                .filter_map(|issue| {
+                    Some(ValidationIssueView {
+                        severity: issue.get("severity")?.as_str()?.to_string(),
+                        code: issue.get("code")?.as_str()?.to_string(),
+                        message: issue.get("message")?.as_str()?.to_string(),
+                        slide: issue
+                            .get("slide")
+                            .and_then(serde_json::Value::as_str)
+                            .map(ToOwned::to_owned),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn setup(state: &mut EditorState, waker: Waker) {
@@ -906,21 +1387,45 @@ fn close(state: &mut EditorState, _: &mut Tx) {
     state.save_now();
 }
 
+fn on_key(state: &mut EditorState, event: &KeyEvent, _: &mut Tx) -> bool {
+    if event.is_command('s') {
+        state.apply_field_edits(0.0);
+        state.save_now();
+        return true;
+    }
+    if event.is_command('z') {
+        if event.mods.shift {
+            state.redo();
+        } else {
+            state.undo();
+        }
+        return true;
+    }
+    if event.is_command('r') {
+        state.rebuild_preview();
+        return true;
+    }
+    false
+}
+
 fn poll(state: &mut EditorState, now: f64, _: &mut Tx) -> bool {
     let mut changed = false;
-    let task_update = state.task.lock().ok().and_then(|mut task| {
-        if !task.running && !task.result.is_empty() && !task.reported {
-            task.reported = true;
-            Some(task.result.clone())
-        } else {
-            None
-        }
-    });
-    if let Some(result) = task_update {
-        if let Some(inner) = &mut state.inner {
-            inner.status = result;
-        }
+    let generation = state
+        .queue
+        .lock()
+        .map(|queue| queue.generation)
+        .unwrap_or(0);
+    if generation != state.last_generation {
+        state.last_generation = generation;
         changed = true;
+        let running = state
+            .queue
+            .lock()
+            .map(|queue| queue.running)
+            .unwrap_or(false);
+        if !running {
+            state.refresh_baseline(true);
+        }
     }
 
     if state.apply_field_edits(now) {
@@ -956,7 +1461,11 @@ fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
         );
     };
 
-    let running = state.task.lock().map(|task| task.running).unwrap_or(false);
+    let running = state
+        .queue
+        .lock()
+        .map(|queue| queue.running)
+        .unwrap_or(false);
     let header = row()
         .w_full()
         .h(58.0)
@@ -982,17 +1491,37 @@ fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
                 .color(MUTED),
         )
         .child(action("Refresh", false, !running, |s| s.rebuild_preview()))
+        .child(action("Render slide", false, !running, |s| {
+            s.enqueue_render_selected()
+        }))
         .child(action("Undo", false, !inner.history.is_empty(), |s| {
             s.undo()
         }))
         .child(action("Redo", false, !inner.future.is_empty(), |s| {
             s.redo()
         }))
+        .child(action(
+            "Compare",
+            false,
+            inner.compare == CompareMode::Off,
+            |s| {
+                s.set_compare_mode(
+                    if s.inner
+                        .as_ref()
+                        .is_some_and(|i| i.compare == CompareMode::Off)
+                    {
+                        CompareMode::Split
+                    } else {
+                        CompareMode::Off
+                    },
+                )
+            },
+        ))
         .child(action("Render all", true, !running, |s| {
-            s.begin_task(TaskKind::Render)
+            s.enqueue_render_all()
         }))
         .child(action("Validate", false, !running, |s| {
-            s.begin_task(TaskKind::Validate)
+            s.enqueue_validate()
         }));
 
     let sidebar = sidebar(inner);
@@ -1120,7 +1649,7 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
     if let Some(preview) = &inner.preview {
         let width = preview.width;
         let height = preview.height;
-        let mut preview_el = el()
+        let mut live = el()
             .key("canvas-drop")
             .w(width)
             .h(height)
@@ -1140,19 +1669,111 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
             })
             .child(templates::build(preview));
         if inner.show_safe_area {
-            preview_el = preview_el.child(
+            live = live.child(
                 el().absolute(width * 0.055, height * 0.055)
                     .w(width * 0.89)
                     .h(height * 0.89)
                     .border(1.0, ACCENT.alpha(0.65)),
             );
         }
-        center = center.child(preview_el);
-        center = center.child(
-            text("Drop a PNG or JPEG on the canvas to replace the screenshot")
-                .font(TextStyle::new(10.0, 480.0))
-                .color(MUTED),
-        );
+
+        if inner.compare == CompareMode::Split
+            && let Some(baseline) = &inner.baseline
+        {
+            let baseline_box = el()
+                .w(width)
+                .h(height)
+                .radius(10.0)
+                .clip_rounded(10.0)
+                .border(1.0, LINE)
+                .child(
+                    el().w_full()
+                        .h_full()
+                        .pixels_fit(&baseline.pixels, rune::SurfaceFit::Fit),
+                );
+            center = center.child(
+                row()
+                    .gap(8.0)
+                    .items_start()
+                    .child(
+                        col()
+                            .gap(4.0)
+                            .child(
+                                text("Last render")
+                                    .font(TextStyle::new(10.0, 560.0))
+                                    .color(MUTED),
+                            )
+                            .child(baseline_box),
+                    )
+                    .child(
+                        col()
+                            .gap(4.0)
+                            .child(text("Live").font(TextStyle::new(10.0, 560.0)).color(ACCENT))
+                            .child(live),
+                    ),
+            );
+        } else if inner.canvas_mode == CanvasMode::Connected && !inner.connected.is_empty() {
+            let mut strip = row().gap(4.0);
+            for (index, scene) in &inner.connected {
+                let mut frame = el()
+                    .w(scene.width)
+                    .h(scene.height)
+                    .radius(8.0)
+                    .clip_rounded(8.0)
+                    .border(
+                        if *index == inner.selected { 2.0 } else { 1.0 },
+                        if *index == inner.selected {
+                            ACCENT
+                        } else {
+                            LINE
+                        },
+                    )
+                    .child(templates::build(scene));
+                if inner.show_safe_area {
+                    frame = frame.child(
+                        el().absolute(scene.width * 0.055, scene.height * 0.055)
+                            .w(scene.width * 0.89)
+                            .h(scene.height * 0.89)
+                            .border(1.0, ACCENT.alpha(0.65)),
+                    );
+                }
+                strip = strip.child(frame);
+            }
+            center = center.child(
+                el().w_full()
+                    .h(height)
+                    .scroll_x()
+                    .on_drop_files(|s: &mut EditorState, files, _| {
+                        s.handle_dropped_screenshot(files)
+                    })
+                    .accepts_extensions(&["png", "jpg", "jpeg"])
+                    .on_drop_hover(|s: &mut EditorState, over, _| {
+                        if let Some(inner) = &mut s.inner {
+                            inner.drop_over = over;
+                        }
+                    })
+                    .child(strip),
+            );
+            center = center.child(
+                text("Connected preview · scroll horizontally · drop replaces the selected slide")
+                    .font(TextStyle::new(10.0, 480.0))
+                    .color(MUTED),
+            );
+        } else {
+            center = center.child(live);
+            if inner.compare == CompareMode::Split && inner.baseline.is_none() {
+                center = center.child(
+                    text("Render this slide once to enable comparison")
+                        .font(TextStyle::new(10.0, 500.0))
+                        .color(MUTED),
+                );
+            }
+            center = center.child(
+                text("Drop a PNG or JPEG on the canvas to replace the screenshot")
+                    .font(TextStyle::new(10.0, 480.0))
+                    .color(MUTED),
+            );
+        }
     } else {
         center = center.child(
             text("No preview")
@@ -1160,7 +1781,23 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
                 .color(MUTED),
         );
     }
-    let running = state.task.lock().map(|task| task.running).unwrap_or(false);
+    let running = state
+        .queue
+        .lock()
+        .map(|queue| queue.running)
+        .unwrap_or(false);
+    let active = state
+        .queue
+        .lock()
+        .ok()
+        .and_then(|queue| {
+            queue
+                .items
+                .iter()
+                .find(|item| item.status == QueueStatus::Running)
+                .map(|item| item.label.clone())
+        })
+        .unwrap_or_else(|| inner.status.clone());
     col().grow(1.0).h_full().fill(BG).child(center).child(
         row()
             .w_full()
@@ -1171,9 +1808,9 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
             .border(1.0, LINE)
             .child(
                 text(if running {
-                    "Working…"
+                    active
                 } else {
-                    inner.status.as_str()
+                    inner.status.clone()
                 })
                 .font(TextStyle::new(11.0, 520.0))
                 .color(if running { ACCENT } else { MUTED })
@@ -1283,6 +1920,120 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
         }));
     }
 
+    let canvas_chips = row()
+        .gap(5.0)
+        .child(chip(
+            "Isolated",
+            inner.canvas_mode == CanvasMode::Isolated,
+            |s| s.set_canvas_mode(CanvasMode::Isolated),
+        ))
+        .child(chip(
+            "Connected",
+            inner.canvas_mode == CanvasMode::Connected,
+            |s| s.set_canvas_mode(CanvasMode::Connected),
+        ));
+    let drop_chips = row()
+        .gap(5.0)
+        .child(chip(
+            "This locale",
+            inner.drop_scope == DropScope::CurrentLocale,
+            |s| s.set_drop_scope(DropScope::CurrentLocale),
+        ))
+        .child(chip(
+            "All locales",
+            inner.drop_scope == DropScope::AllLocales,
+            |s| s.set_drop_scope(DropScope::AllLocales),
+        ));
+
+    let queue_snapshot = state
+        .queue
+        .lock()
+        .map(|queue| queue.items.clone())
+        .unwrap_or_default();
+    let mut queue_list = col().gap(4.0);
+    for item in queue_snapshot.iter().rev().take(6) {
+        let status = match item.status {
+            QueueStatus::Pending => "pending",
+            QueueStatus::Running => "running",
+            QueueStatus::Done => "done",
+            QueueStatus::Failed => "failed",
+        };
+        let color = match item.status {
+            QueueStatus::Failed => ERROR,
+            QueueStatus::Done => ACCENT,
+            QueueStatus::Running => TEXT,
+            QueueStatus::Pending => MUTED,
+        };
+        let mut row = row()
+            .w_full()
+            .gap(6.0)
+            .center_y()
+            .child(
+                text(item.label.clone())
+                    .font(TextStyle::new(10.5, 540.0))
+                    .color(TEXT)
+                    .grow(1.0),
+            )
+            .child(text(status).font(TextStyle::new(9.5, 560.0)).color(color));
+        if item.status == QueueStatus::Failed {
+            let id = item.id;
+            row = row.child(action("Retry", false, true, move |s| {
+                s.retry_queue_item(id)
+            }));
+        }
+        queue_list = queue_list.child(row);
+    }
+    if queue_snapshot.is_empty() {
+        queue_list = queue_list.child(
+            text("Queue is empty")
+                .font(TextStyle::new(10.0, 450.0))
+                .color(MUTED),
+        );
+    }
+
+    let validation_snapshot = state
+        .validation
+        .lock()
+        .map(|issues| issues.clone())
+        .unwrap_or_default();
+    let mut validation_list = col().gap(4.0);
+    for issue in validation_snapshot.iter().take(8) {
+        let color = if issue.severity == "error" {
+            ERROR
+        } else {
+            WARNING
+        };
+        let mut issue_row = col()
+            .w_full()
+            .gap(1.0)
+            .padding(6.0)
+            .radius(6.0)
+            .fill(PANEL_2)
+            .child(
+                text(format!("{} · {}", issue.severity, issue.code))
+                    .font(TextStyle::new(9.0, 650.0))
+                    .color(color),
+            )
+            .child(
+                text(issue.message.clone())
+                    .font(TextStyle::new(10.0, 480.0))
+                    .color(TEXT)
+                    .max_lines(3),
+            );
+        if let Some(slide) = &issue.slide {
+            let slide = slide.clone();
+            issue_row = issue_row.on_press(move |s: &mut EditorState| s.select_slide_id(&slide));
+        }
+        validation_list = validation_list.child(issue_row);
+    }
+    if validation_snapshot.is_empty() {
+        validation_list = validation_list.child(
+            text("Run Validate to see store constraints")
+                .font(TextStyle::new(10.0, 450.0))
+                .color(MUTED),
+        );
+    }
+
     let slide_actions = row()
         .gap(5.0)
         .flex_wrap()
@@ -1326,6 +2077,19 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
             true,
             |s| s.toggle_safe_area(),
         ))
+        .child(section("CANVAS"))
+        .child(canvas_chips)
+        .child(drop_chips)
+        .child(section("QUEUE"))
+        .child(queue_list)
+        .child(action("Render selected", false, true, |s| {
+            s.enqueue_render_selected()
+        }))
+        .child(action("Clear finished", false, true, |s| {
+            s.clear_finished_queue()
+        }))
+        .child(section("VALIDATION"))
+        .child(validation_list)
         .child(section("SLIDE"))
         .child(slide_actions)
         .child(action("Open output folder", false, true, |s| {
@@ -1397,14 +2161,23 @@ fn field_label(label: &str) -> El {
 pub fn run_editor(project_path: &Path, rune_args: &[String]) -> Result<()> {
     let state = EditorState::load(project_path)?;
     let spec = AppSpec::<EditorState> {
-        min_size: Some((1080.0, 700.0)),
+        min_size: Some((1280.0, 760.0)),
         setup: Some(setup),
         poll: Some(poll),
-        scenes: &[("safe-area", |state: &mut EditorState| {
-            if let Some(inner) = &mut state.inner {
-                inner.show_safe_area = true;
-            }
-        })],
+        on_key: Some(on_key),
+        scenes: &[
+            ("safe-area", |state: &mut EditorState| {
+                if let Some(inner) = &mut state.inner {
+                    inner.show_safe_area = true;
+                }
+            }),
+            ("connected", |state: &mut EditorState| {
+                state.set_canvas_mode(CanvasMode::Connected);
+            }),
+            ("compare", |state: &mut EditorState| {
+                state.set_compare_mode(CompareMode::Split);
+            }),
+        ],
         ..AppSpec::new("Storegen Studio", (1280.0, 820.0), EditorState::empty, view)
     };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -1509,7 +2282,7 @@ mod tests {
         let slide = inner.project.config.slides.first().unwrap();
         assert_eq!(
             slide.screenshot.as_deref(),
-            Some("screenshots/android/phone/{locale}/home.png")
+            Some("screenshots/{platform}/{device}/{locale}/home.png")
         );
         assert!(
             inner
@@ -1530,5 +2303,36 @@ mod tests {
         let (_project_dir, mut state) = fixture();
         state.handle_dropped_screenshot(&[source]);
         assert!(state.inner.as_ref().unwrap().status.contains("PNG or JPEG"));
+    }
+
+    #[test]
+    fn parses_validation_issues_for_the_panel() {
+        let issues = parse_validation(
+            r#"{"ok":false,"report":{"issues":[{"severity":"error","code":"output.missing","message":"missing file","path":"a.png","slide":"home"}]}}"#,
+        );
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].severity, "error");
+        assert_eq!(issues[0].slide.as_deref(), Some("home"));
+    }
+
+    #[test]
+    fn queue_file_round_trips_and_resets_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("queue.json");
+        let mut queue = QueueState::default();
+        queue.items.push(QueueItem {
+            id: 7,
+            kind: TaskKind::Render,
+            slide_id: Some("home".to_string()),
+            label: "Render home".to_string(),
+            status: QueueStatus::Running,
+            message: String::new(),
+        });
+        queue.next_id = 8;
+        std::fs::write(&path, serde_json::to_string(&queue).unwrap()).unwrap();
+        let loaded = load_queue(&path);
+        assert_eq!(loaded.next_id, 8);
+        assert_eq!(loaded.items[0].status, QueueStatus::Pending);
+        assert!(!loaded.running);
     }
 }

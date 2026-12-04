@@ -68,6 +68,11 @@ pub enum Error {
 
     #[error("{0}")]
     Message(String),
+
+    /// A command has already emitted its machine-readable result. The CLI must
+    /// exit nonzero without printing a second JSON object.
+    #[error("reported")]
+    Reported,
 }
 
 impl Error {

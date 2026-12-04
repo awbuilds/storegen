@@ -13,12 +13,12 @@ fn storegen() -> Command {
 }
 
 #[test]
-fn version_is_zero_two_zero() {
+fn version_is_zero_three_zero() {
     storegen()
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("0.2.0"));
+        .stdout(predicate::str::contains("0.3.0"));
 }
 
 #[test]
@@ -149,4 +149,40 @@ fn json_output_is_machine_readable() {
         .success()
         .stdout(predicate::str::contains("\"rendered\""));
     let _ = Path::new(&project);
+}
+
+#[test]
+fn merge_manifest_preserves_other_assets() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Merge", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .assert()
+        .success();
+    let manifest_path = project.join("out/manifest.json");
+    let before: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    assert_eq!(before["outputs"].as_array().unwrap().len(), 3);
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .args(["--only", "home", "--merge-manifest", "--force"])
+        .assert()
+        .success();
+    let after: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    assert_eq!(after["outputs"].as_array().unwrap().len(), 3);
+    assert!(
+        after["outputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|output| output["slide"] == "home")
+    );
 }

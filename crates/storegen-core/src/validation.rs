@@ -29,6 +29,8 @@ pub struct Issue {
     pub message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slide: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -49,6 +51,7 @@ impl ValidationReport {
             code,
             message: message.into(),
             path,
+            slide: None,
         });
     }
 
@@ -64,6 +67,7 @@ impl ValidationReport {
             code,
             message: message.into(),
             path,
+            slide: None,
         });
     }
 
@@ -182,6 +186,7 @@ fn validate_copy(project: &Project, report: &mut ValidationReport) -> Result<()>
         }
     }
     for slide in &project.config.slides {
+        let issue_start = report.issues.len();
         for (field, value) in slide_copy_fields(slide) {
             let Some(value) = value else { continue };
             if !is_key(value) {
@@ -249,6 +254,11 @@ fn validate_copy(project: &Project, report: &mut ValidationReport) -> Result<()>
                         );
                     }
                 }
+            }
+        }
+        for issue in &mut report.issues[issue_start..] {
+            if issue.slide.is_none() {
+                issue.slide = Some(slide.id.clone());
             }
         }
     }
@@ -344,6 +354,7 @@ fn validate_assets(
     let committed = manifest.map(Manifest::by_path);
     let mut planned = BTreeSet::new();
     for job in &plan.jobs {
+        let issue_start = report.issues.len();
         let path = safe_join(output_root, &job.output)?;
         let display = job.output.to_string_lossy().replace('\\', "/");
         planned.insert(job.output.clone());
@@ -353,6 +364,9 @@ fn validate_assets(
                 format!("run `storegen render` to create {display}"),
                 Some(display),
             );
+            if let Some(issue) = report.issues.last_mut() {
+                issue.slide = Some(job.slide.id.clone());
+            }
             continue;
         }
         report.checked_assets += 1;
@@ -360,6 +374,9 @@ fn validate_assets(
             Ok(info) => info,
             Err(error) => {
                 report.error("output.unreadable", error.to_string(), Some(display));
+                if let Some(issue) = report.issues.last_mut() {
+                    issue.slide = Some(job.slide.id.clone());
+                }
                 continue;
             }
         };
@@ -472,6 +489,11 @@ fn validate_assets(
             .unwrap_or_default()
         {
             report.warning("render.warning", warning, Some(display.clone()));
+        }
+        for issue in &mut report.issues[issue_start..] {
+            if issue.slide.is_none() {
+                issue.slide = Some(job.slide.id.clone());
+            }
         }
     }
     if let Some(manifest) = manifest {
