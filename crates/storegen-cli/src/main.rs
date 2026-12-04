@@ -17,6 +17,7 @@ use storegen_core::locale::Locale;
 use storegen_core::manifest::Manifest;
 use storegen_core::model::Platform;
 use storegen_core::project::{Project, init};
+use storegen_core::recent::{self, RecentProjects};
 use storegen_core::render::{
     RenderOptions, RenderSummary, check_committed_files, check_manifest, render_all,
 };
@@ -59,6 +60,8 @@ enum Command {
     Edit(EditArgs),
     /// Open a read-only native preview window.
     Preview(PreviewArgs),
+    /// List or manage recent Storegen projects.
+    Projects(ProjectsArgs),
     /// Report environment, preset, and project health.
     Doctor(DoctorArgs),
 }
@@ -186,6 +189,16 @@ struct PreviewArgs {
 }
 
 #[derive(Args, Debug)]
+struct ProjectsArgs {
+    /// Remove one project path from the recent list.
+    #[arg(long)]
+    forget: Option<PathBuf>,
+    /// Remove every recent project.
+    #[arg(long, conflicts_with = "forget")]
+    clear: bool,
+}
+
+#[derive(Args, Debug)]
 struct DoctorArgs {
     #[arg(long, default_value = ".")]
     project: PathBuf,
@@ -298,6 +311,7 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
+        Command::Projects(args) => run_projects(args, cli.json),
         Command::Doctor(args) => run_doctor(args, cli.json),
     }
 }
@@ -712,6 +726,76 @@ struct DoctorReport {
     presets_updated: String,
     preset_age_days: Option<i64>,
     project: Option<serde_json::Value>,
+}
+
+fn run_projects(args: ProjectsArgs, json_output: bool) -> Result<()> {
+    let path = recent::default_path().ok_or_else(|| {
+        Error::Config(
+            "no user config directory; set STOREGEN_CONFIG_DIR to manage recent projects"
+                .to_string(),
+        )
+    })?;
+    let mut recent = RecentProjects::load(&path);
+
+    if args.clear {
+        let cleared = recent.projects.len();
+        recent.clear();
+        recent.save(&path)?;
+        if json_output {
+            println!("{}", json!({"ok": true, "cleared": cleared}));
+        } else {
+            println!("Cleared {cleared} recent project(s)");
+        }
+        return Ok(());
+    }
+
+    if let Some(root) = args.forget {
+        let target = root.canonicalize().unwrap_or_else(|_| root.clone());
+        let removed = recent.forget(&target);
+        recent.save(&path)?;
+        if json_output {
+            println!(
+                "{}",
+                json!({"ok": true, "forgot": target, "removed": removed})
+            );
+        } else if removed {
+            println!("Forgot {}", target.display());
+        } else {
+            println!("{} is not in recent projects", target.display());
+        }
+        return Ok(());
+    }
+
+    if json_output {
+        let projects: Vec<_> = recent
+            .projects
+            .iter()
+            .map(|project| {
+                json!({
+                    "name": project.name,
+                    "path": project.path,
+                    "opened_at": project.opened_at,
+                    "opened": project.opened_label(),
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            json!({"ok": true, "config": path, "projects": projects})
+        );
+    } else if recent.projects.is_empty() {
+        println!("No recent projects. Run `storegen edit` or `storegen init` first.");
+    } else {
+        println!("Recent projects:");
+        for (index, project) in recent.projects.iter().enumerate() {
+            println!("  {}. {}", index + 1, project.name);
+            println!("     {}", project.path.display());
+            if let Some(opened) = project.opened_label() {
+                println!("     opened {opened}");
+            }
+        }
+    }
+    Ok(())
 }
 
 fn run_doctor(args: DoctorArgs, json_output: bool) -> Result<()> {

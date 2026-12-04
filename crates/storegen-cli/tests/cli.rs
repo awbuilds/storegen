@@ -13,12 +13,12 @@ fn storegen() -> Command {
 }
 
 #[test]
-fn version_is_zero_eight_zero() {
+fn version_is_zero_nine_zero() {
     storegen()
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("0.8.0"));
+        .stdout(predicate::str::contains("0.9.0"));
 }
 
 #[test]
@@ -272,4 +272,64 @@ fn failed_render_check_emits_one_json_object() {
     assert_eq!(stdout.trim().lines().count(), 1);
     let value: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap();
     assert_eq!(value["ok"], false);
+}
+#[test]
+fn projects_lists_and_manages_recent_decks() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("config");
+    std::fs::create_dir_all(&config).unwrap();
+    let first = dir.path().join("first");
+    let second = dir.path().join("second");
+    for root in [&first, &second] {
+        std::fs::create_dir_all(root).unwrap();
+        std::fs::write(root.join("project.toml"), b"schema = 1\n").unwrap();
+    }
+    let first = first.canonicalize().unwrap();
+    let second = second.canonicalize().unwrap();
+    let recent = serde_json::json!({
+        "projects": [
+            {"path": first, "name": "First", "opened_at": 1_800_000_000i64},
+            {"path": second, "name": "Second", "opened_at": 1_800_000_100i64}
+        ]
+    });
+    std::fs::write(
+        config.join("recent.json"),
+        serde_json::to_string_pretty(&recent).unwrap(),
+    )
+    .unwrap();
+
+    let output = storegen()
+        .env("STOREGEN_CONFIG_DIR", &config)
+        .args(["projects", "--json"])
+        .assert()
+        .success()
+        .get_output()
+        .clone();
+    let value: serde_json::Value =
+        serde_json::from_str(String::from_utf8_lossy(&output.stdout).trim()).unwrap();
+    assert_eq!(value["projects"].as_array().unwrap().len(), 2);
+    assert_eq!(value["projects"][0]["name"], "First");
+    assert_eq!(value["projects"][0]["opened"], "2027-01-15 08:00");
+
+    storegen()
+        .env("STOREGEN_CONFIG_DIR", &config)
+        .args(["projects", "--forget"])
+        .arg(&first)
+        .assert()
+        .success();
+    let stored: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(config.join("recent.json")).unwrap())
+            .unwrap();
+    assert_eq!(stored["projects"].as_array().unwrap().len(), 1);
+    assert_eq!(stored["projects"][0]["name"], "Second");
+
+    storegen()
+        .env("STOREGEN_CONFIG_DIR", &config)
+        .args(["projects", "--clear"])
+        .assert()
+        .success();
+    let stored: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(config.join("recent.json")).unwrap())
+            .unwrap();
+    assert!(stored["projects"].as_array().unwrap().is_empty());
 }
