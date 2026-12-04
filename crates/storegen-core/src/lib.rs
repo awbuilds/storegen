@@ -16,6 +16,7 @@ pub mod model;
 pub mod output;
 pub mod preset;
 pub mod project;
+pub mod recent;
 pub mod render;
 pub mod validation;
 

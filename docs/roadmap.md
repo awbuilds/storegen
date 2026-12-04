@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.5.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.6.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -59,7 +59,15 @@ Storegen is deliberately small at 0.5.0. The goal is one trustworthy renderer, o
 - Render-check and doctor JSON failures emit exactly one object.
 - Version 0.5.0; no tag or release.
 
-Next: optional Play upload, promo frames, multi-app library, and cross-platform CI hardening.
+## v0.6.0 — project launcher (shipped)
+
+- `storegen edit` with no `--project` opens the current deck when the folder has one.
+- Otherwise, or after **All projects**, Studio shows a recent-project launcher.
+- Recent decks are remembered per user, de-duplicated, capped at 12, and pruned when the folder disappears.
+- Project folders are discovered at the current directory or `./store-assets`.
+- Version 0.6.0; no tag or release.
+
+Next: optional Play upload, promo frames, and cross-platform CI hardening.
 
 ## Later
 
