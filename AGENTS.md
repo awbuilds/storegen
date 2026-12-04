@@ -9,7 +9,7 @@ This file is the onboarding contract for any agent working in this repository. R
 - **Version:** `0.6.0` across the workspace. Do **not** tag or create a GitHub Release unless the user explicitly asks.
 - **Public repo:** <https://github.com/awbuilds/storegen> (MIT).
 - **Website:** <https://awbuilds.github.io/storegen/> (GitHub Pages, static files in `website/`).
-- **Rune pin:** `c56b9816d8d158be506981168018cf5421a5a4db` (Rust `1.99.1`). Keep every `[patch.crates-io]` entry at the same revision.
+- **Rune pin:** `c56b9816d8d158be506981168018cf5421a5a4db` (Rust `1.99.1`). Keep every `[patch.crates-io]` entry at the same revision. The workspace enables Rune's `native-file-dialog` feature for the launcher's folder picker.
 - **Status:** v0.6.0 adds the recent-project launcher to the editor. `storegen edit` opens the current deck or the launcher; `storegen preview` is a read-only viewer.
 
 ## Non-negotiable hard requirements

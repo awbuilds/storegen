@@ -300,9 +300,11 @@ Generated from `Cargo.lock` with `cargo metadata`. Each package remains under it
 | `regex-syntax` | 0.8.12 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
 | `renderdoc-sys` | 1.1.0 | MIT OR Apache-2.0 | https://github.com/ebkalderon/renderdoc-rs |
 | `resvg` | 0.45.1 | Apache-2.0 OR MIT | https://github.com/linebender/resvg |
+| `rfd` | 0.17.2 | MIT | https://github.com/PolyMeilex/rfd |
 | `rgb` | 0.8.53 | MIT | https://github.com/kornelski/rust-rgb |
 | `roxmltree` | 0.20.0 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/roxmltree |
 | `roxmltree` | 0.21.2 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/roxmltree |
+| `rune` | 0.0.1 | MIT |  |
 | `rune-core` | 0.0.1 | MIT |  |
 | `rune-edit` | 0.0.1 | MIT |  |
 | `rune-gpu` | 0.0.1 | MIT |  |
@@ -351,6 +353,11 @@ Generated from `Cargo.lock` with `cargo metadata`. Each package remains under it
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 | https://github.com/storyyeller/stable_deref_trait |
 | `stacker` | 0.1.25 | MIT OR Apache-2.0 | https://github.com/rust-lang/stacker |
 | `static_assertions` | 1.1.0 | MIT OR Apache-2.0 | https://github.com/nvzqz/static-assertions-rs |
+| `storegen-app` | 0.6.0 | MIT | https://github.com/awbuilds/storegen |
+| `storegen-cli` | 0.6.0 | MIT | https://github.com/awbuilds/storegen |
+| `storegen-core` | 0.6.0 | MIT | https://github.com/awbuilds/storegen |
+| `storegen-import` | 0.6.0 | MIT | https://github.com/awbuilds/storegen |
+| `storegen-templates` | 0.6.0 | MIT | https://github.com/awbuilds/storegen |
 | `strict-num` | 0.1.1 | MIT | https://github.com/RazrFalcon/strict-num |
 | `strsim` | 0.11.1 | MIT | https://github.com/rapidfuzz/strsim-rs |
 | `svgtypes` | 0.15.3 | Apache-2.0 OR MIT | https://github.com/linebender/svgtypes |
