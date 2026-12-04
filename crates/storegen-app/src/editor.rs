@@ -104,6 +104,8 @@ struct EditorInner {
     template: TemplateKind,
     background: String,
     dark: bool,
+    drop_over: bool,
+    show_safe_area: bool,
     dirty: bool,
     last_edit: f64,
     preview_dirty: bool,
@@ -143,6 +145,8 @@ impl EditorState {
             template: TemplateKind::Hero,
             background: "brand".to_string(),
             dark: true,
+            drop_over: false,
+            show_safe_area: false,
             dirty: false,
             last_edit: 0.0,
             preview_dirty: true,
@@ -578,6 +582,90 @@ impl EditorState {
                 waker();
             }
         });
+    }
+
+    fn toggle_safe_area(&mut self) {
+        if let Some(inner) = &mut self.inner {
+            inner.show_safe_area = !inner.show_safe_area;
+        }
+    }
+
+    fn handle_dropped_screenshot(&mut self, files: &[std::path::PathBuf]) {
+        let Some(file) = files.first() else { return };
+        let extension = file
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(|ext| ext.to_ascii_lowercase());
+        let Some(extension) =
+            extension.filter(|ext| matches!(ext.as_str(), "png" | "jpg" | "jpeg"))
+        else {
+            if let Some(inner) = &mut self.inner {
+                inner.status = "Drop a PNG or JPEG screenshot".to_string();
+            }
+            return;
+        };
+        let bytes = match std::fs::read(file) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                if let Some(inner) = &mut self.inner {
+                    inner.status = format!("Could not read {}: {error}", file.display());
+                }
+                return;
+            }
+        };
+        if bytes.len() > 64 * 1024 * 1024 {
+            if let Some(inner) = &mut self.inner {
+                inner.status = "Screenshot is larger than 64 MB".to_string();
+            }
+            return;
+        }
+        let Some(index) = self.current_slide_index() else {
+            return;
+        };
+        let Some(inner) = &mut self.inner else { return };
+        let slide_id = inner
+            .project
+            .config
+            .slides
+            .get(index)
+            .map(|slide| slide.id.clone())
+            .unwrap_or_else(|| "screenshot".to_string());
+        let platform = inner.platform.as_str().to_string();
+        let device = inner.device.clone();
+        let locales = inner
+            .project
+            .config
+            .platform
+            .get(inner.platform)
+            .map(|config| config.locales.clone())
+            .filter(|locales| !locales.is_empty())
+            .unwrap_or_else(|| vec![inner.locale.as_str().to_string()]);
+        let file_name = format!("{}.{}", storegen_core::fsutil::slug(&slide_id), extension);
+        let template = format!("screenshots/{platform}/{device}/{{locale}}/{file_name}");
+        inner.push_history();
+        for locale in locales {
+            let destination = inner
+                .project
+                .root
+                .join("screenshots")
+                .join(&platform)
+                .join(&device)
+                .join(&locale)
+                .join(&file_name);
+            if let Err(error) = storegen_core::fsutil::atomic_write(&destination, &bytes) {
+                inner.status = format!("Could not write screenshot: {error}");
+                return;
+            }
+        }
+        if let Some(slide) = inner.project.config.slides.get_mut(index) {
+            slide.screenshot = Some(template);
+        }
+        inner.dirty = true;
+        inner.preview_dirty = true;
+        inner.last_edit = 0.0;
+        inner.drop_over = false;
+        inner.status = format!("Screenshot replaced from {}", file.display());
+        self.rebuild_preview();
     }
 
     fn open_output(&mut self) {
@@ -1032,13 +1120,38 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
     if let Some(preview) = &inner.preview {
         let width = preview.width;
         let height = preview.height;
+        let mut preview_el = el()
+            .key("canvas-drop")
+            .w(width)
+            .h(height)
+            .radius(10.0)
+            .clip_rounded(10.0)
+            .border(
+                if inner.drop_over { 1.5 } else { 1.0 },
+                if inner.drop_over { ACCENT } else { LINE },
+            )
+            .shadow(24.0, 56.0, Color::BLACK.alpha(0.45))
+            .on_drop_files(|s: &mut EditorState, files, _| s.handle_dropped_screenshot(files))
+            .accepts_extensions(&["png", "jpg", "jpeg"])
+            .on_drop_hover(|s: &mut EditorState, over, _| {
+                if let Some(inner) = &mut s.inner {
+                    inner.drop_over = over;
+                }
+            })
+            .child(templates::build(preview));
+        if inner.show_safe_area {
+            preview_el = preview_el.child(
+                el().absolute(width * 0.055, height * 0.055)
+                    .w(width * 0.89)
+                    .h(height * 0.89)
+                    .border(1.0, ACCENT.alpha(0.65)),
+            );
+        }
+        center = center.child(preview_el);
         center = center.child(
-            el().w(width)
-                .h(height)
-                .radius(10.0)
-                .clip_rounded(10.0)
-                .shadow(24.0, 56.0, Color::BLACK.alpha(0.45))
-                .child(templates::build(preview)),
+            text("Drop a PNG or JPEG on the canvas to replace the screenshot")
+                .font(TextStyle::new(10.0, 480.0))
+                .color(MUTED),
         );
     } else {
         center = center.child(
@@ -1203,6 +1316,16 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
             true,
             |s| s.toggle_theme(),
         ))
+        .child(action(
+            if inner.show_safe_area {
+                "Hide safe area"
+            } else {
+                "Show safe area"
+            },
+            false,
+            true,
+            |s| s.toggle_safe_area(),
+        ))
         .child(section("SLIDE"))
         .child(slide_actions)
         .child(action("Open output folder", false, true, |s| {
@@ -1277,6 +1400,11 @@ pub fn run_editor(project_path: &Path, rune_args: &[String]) -> Result<()> {
         min_size: Some((1080.0, 700.0)),
         setup: Some(setup),
         poll: Some(poll),
+        scenes: &[("safe-area", |state: &mut EditorState| {
+            if let Some(inner) = &mut state.inner {
+                inner.show_safe_area = true;
+            }
+        })],
         ..AppSpec::new("Storegen Studio", (1280.0, 820.0), EditorState::empty, view)
     };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -1368,5 +1496,39 @@ mod tests {
             state.inner.as_ref().unwrap().project.config.slides.len(),
             before
         );
+    }
+
+    #[test]
+    fn dropped_screenshot_replaces_the_slide_asset() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("replacement.png");
+        std::fs::write(&source, storegen_core::imageinfo::tiny_png(16, 16, false)).unwrap();
+        let (_project_dir, mut state) = fixture();
+        state.handle_dropped_screenshot(&[source]);
+        let inner = state.inner.as_ref().unwrap();
+        let slide = inner.project.config.slides.first().unwrap();
+        assert_eq!(
+            slide.screenshot.as_deref(),
+            Some("screenshots/android/phone/{locale}/home.png")
+        );
+        assert!(
+            inner
+                .project
+                .root
+                .join("screenshots/android/phone/en-US/home.png")
+                .is_file()
+        );
+        assert!(inner.dirty);
+        assert!(inner.preview.is_some());
+    }
+
+    #[test]
+    fn non_image_drops_are_reported_without_panicking() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("notes.txt");
+        std::fs::write(&source, b"not an image").unwrap();
+        let (_project_dir, mut state) = fixture();
+        state.handle_dropped_screenshot(&[source]);
+        assert!(state.inner.as_ref().unwrap().status.contains("PNG or JPEG"));
     }
 }

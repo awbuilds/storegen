@@ -2,6 +2,27 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.2.0] — 2026-12-04
+
+Editor drop and safe-area release.
+
+### Added
+
+- Drop a PNG or JPEG screenshot on the Storegen Studio canvas to replace the selected slide's asset. The file is copied into `screenshots/<platform>/<device>/<locale>/` for every locale on the platform and recorded in `project.toml`.
+- Toggleable safe-area overlay on the live editor canvas.
+- Editor drop tests and non-image rejection coverage.
+- Updated editor screenshot, README, docs, website, and handoff.
+
+### Changed
+
+- Workspace version is `0.2.0`.
+
+### Known limitations
+
+- Dropping a screenshot applies it to all locales for the selected platform/device; per-locale screenshot replacement is still a manual project-file operation.
+- Connected/isolated canvas, before/after diff, and a persistent render queue remain deferred.
+- Capture from adb and store upload remain deferred.
+
 ## [0.1.0] — 2026-12-04
 
 The native editor release.
@@ -62,5 +83,6 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.2.0]: https://github.com/awbuilds/storegen
 [0.1.0]: https://github.com/awbuilds/storegen
 [0.0.1]: https://github.com/awbuilds/storegen
