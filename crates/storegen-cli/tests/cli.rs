@@ -13,12 +13,12 @@ fn storegen() -> Command {
 }
 
 #[test]
-fn version_is_zero_three_zero() {
+fn version_is_zero_four_zero() {
     storegen()
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("0.3.0"));
+        .stdout(predicate::str::contains("0.4.0"));
 }
 
 #[test]
@@ -185,4 +185,91 @@ fn merge_manifest_preserves_other_assets() {
             .iter()
             .any(|output| output["slide"] == "home")
     );
+}
+
+#[test]
+fn capture_from_a_file_writes_the_slide_and_reports_json() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Capture Test", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    let shot = dir.path().join("shot.png");
+    std::fs::write(&shot, storegen_core::imageinfo::tiny_png(64, 128, false)).unwrap();
+    let output = storegen()
+        .args(["capture", "--project"])
+        .arg(&project)
+        .args(["--only", "home", "--locale", "en-US", "--from"])
+        .arg(&shot)
+        .arg("--json")
+        .assert()
+        .success()
+        .get_output()
+        .clone();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(stdout.trim().lines().count(), 1);
+    let value: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap();
+    assert_eq!(value["capture"]["slide"], "home");
+    assert_eq!(value["capture"]["width"], 64);
+    assert!(
+        project
+            .join("screenshots/android/phone/en-US/home.png")
+            .is_file()
+    );
+}
+
+#[test]
+fn capture_rejects_an_unknown_slide_cleanly() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Capture Test", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    let shot = dir.path().join("shot.png");
+    std::fs::write(&shot, storegen_core::imageinfo::tiny_png(8, 8, false)).unwrap();
+    storegen()
+        .args(["capture", "--project"])
+        .arg(&project)
+        .args(["--only", "missing", "--from"])
+        .arg(&shot)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("does not match"));
+}
+
+#[test]
+fn failed_render_check_emits_one_json_object() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Check Test", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .assert()
+        .success();
+    std::fs::write(
+        project.join("out/android/phone/en-US/01-home.png"),
+        b"not a png",
+    )
+    .unwrap();
+    let output = storegen()
+        .args(["render", "--project"])
+        .arg(&project)
+        .args(["--check", "--json"])
+        .assert()
+        .failure()
+        .get_output()
+        .clone();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert_eq!(stdout.trim().lines().count(), 1);
+    let value: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap();
+    assert_eq!(value["ok"], false);
 }

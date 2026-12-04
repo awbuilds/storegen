@@ -2,7 +2,7 @@
 
 ```text
 crates/
-├── storegen-core/       config, model, copy, presets, planning, validation, manifest, render orchestration
+├── storegen-core/       config, model, copy, presets, capture, planning, validation, manifest, render orchestration
 ├── storegen-import/     legacy deck parser and migration report
 ├── storegen-templates/  Rune scene builder, nine views, offscreen renderer
 ├── storegen-app/        native Storegen Studio editor + read-only preview
@@ -35,10 +35,12 @@ docs/                    guides, architecture, roadmap, handoffs
 - Project asset reads go through `Project::asset_path`, which rejects absolute paths, parent components, and symlinks that escape the project.
 - Output writes go through `output::safe_join`, which rejects parent/root/prefix components and absolute paths.
 - Image decoding is bounded by file size (64 MB), side length (12,000 px), and preset input minimums.
+- Device capture verifies the PNG/JPEG header first, bounds the capture at 64 MB, writes through `fsutil::atomic_write`, and resolves every destination with `Project::asset_path`.
 
 ## Extending
 
 - **New template:** `TemplateKind`, view, importer alias, docs, sample/fixture, visual QA, bump `TEMPLATE_VERSION`.
 - **New preset:** TOML in `crates/storegen-core/src/presets/` or a project override, tests, docs, sample path.
 - **New command:** clap variant, JSON shape, panic boundary, integration test, README/docs.
+- **Capture source:** keep subprocess work in `storegen-core/src/capture.rs`, bound it with a timeout, and test the byte-writing path without adb.
 - **Editor:** `storegen-app/src/editor.rs` owns the project state, autosave/undo, background render/validate, and the Rune view. It reuses `Scene`/`templates::build` for live preview and `storegen-core` for persistence. Keep render writes and editor state separate.

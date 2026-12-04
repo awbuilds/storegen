@@ -11,7 +11,9 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 use serde_json::json;
 
+use storegen_core::capture::{self, CaptureRequest, MAX_CAPTURE_BYTES};
 use storegen_core::error::{Error, Result};
+use storegen_core::locale::Locale;
 use storegen_core::manifest::Manifest;
 use storegen_core::model::Platform;
 use storegen_core::project::{Project, init};
@@ -47,6 +49,8 @@ enum Command {
     Init(InitArgs),
     /// Import an existing app-store-screenshots.json deck.
     Import(ImportArgs),
+    /// Capture a screenshot from a connected Android device.
+    Capture(CaptureArgs),
     /// Render every planned asset.
     Render(RenderArgs),
     /// Validate project configuration and rendered assets against store presets.
@@ -84,6 +88,40 @@ struct ImportArgs {
     /// Replace an existing project.toml.
     #[arg(long)]
     force: bool,
+}
+
+#[derive(Args, Debug)]
+struct CaptureArgs {
+    /// Project directory or project.toml path.
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+    /// Capture only this slide id (defaults to the first matching screenshot slide).
+    #[arg(long = "only")]
+    only: Option<String>,
+    /// android or ios; defaults to the first enabled platform.
+    #[arg(long)]
+    platform: Option<String>,
+    /// Device alias; defaults to the first device on the platform.
+    #[arg(long)]
+    device: Option<String>,
+    /// Locale tag; defaults to the project default locale.
+    #[arg(long)]
+    locale: Option<String>,
+    /// Copy the capture into every locale enabled for the platform.
+    #[arg(long)]
+    all_locales: bool,
+    /// Read a PNG/JPEG file instead of talking to adb (for CI and scripted assets).
+    #[arg(long)]
+    from: Option<PathBuf>,
+    /// adb executable (defaults to `adb` on PATH).
+    #[arg(long)]
+    adb: Option<PathBuf>,
+    /// Device serial when more than one device is connected.
+    #[arg(long)]
+    serial: Option<String>,
+    /// List connected devices and exit.
+    #[arg(long)]
+    list: bool,
 }
 
 #[derive(Args, Debug)]
@@ -242,6 +280,7 @@ fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Init(args) => run_init(args, cli.json),
         Command::Import(args) => run_import(args, cli.json),
+        Command::Capture(args) => run_capture(args, cli.json),
         Command::Render(args) => run_render(args, cli.json),
         Command::Validate(args) => run_validate(args, cli.json),
         Command::Edit(args) => {
@@ -337,6 +376,116 @@ fn run_import(args: ImportArgs, json_output: bool) -> Result<()> {
     Ok(())
 }
 
+fn run_capture(args: CaptureArgs, json_output: bool) -> Result<()> {
+    let adb = args.adb.unwrap_or_else(|| PathBuf::from("adb"));
+    if args.list {
+        let devices = capture::adb_devices(&adb)?;
+        if json_output {
+            println!("{}", json!({"ok": true, "devices": devices}));
+        } else if devices.is_empty() {
+            println!(
+                "No Android devices found. Start an emulator or run `adb connect <host:port>`."
+            );
+        } else {
+            for device in devices {
+                println!(
+                    "{:<24} {:<10} {}",
+                    device.serial,
+                    device.state,
+                    device.model.unwrap_or_default()
+                );
+            }
+        }
+        return Ok(());
+    }
+
+    let mut project = Project::load(&args.project)?;
+    let platform = match args.platform {
+        Some(platform) => Platform::parse(&platform)?,
+        None => project
+            .config
+            .enabled_platforms()
+            .first()
+            .map(|(platform, _)| *platform)
+            .ok_or_else(|| {
+                Error::Config("no platform is enabled; enable android or ios first".to_string())
+            })?,
+    };
+    if args.from.is_none() && platform != Platform::Android {
+        return Err(Error::Capture(
+            "live capture uses adb and is Android only; pass --from for an iOS simulator screenshot"
+                .to_string(),
+        ));
+    }
+    let platform_config = project.config.platform.get(platform).ok_or_else(|| {
+        Error::Config(format!(
+            "{} is not configured in this project",
+            platform.as_str()
+        ))
+    })?;
+    let device = args
+        .device
+        .or_else(|| platform_config.devices.first().cloned())
+        .unwrap_or_else(|| "phone".to_string());
+    let locale_tag = args
+        .locale
+        .unwrap_or_else(|| project.config.project.default_locale.clone());
+    let locale = Locale::new(&locale_tag)?;
+    let request = CaptureRequest {
+        platform,
+        device,
+        locale,
+        slide: args.only,
+        all_locales: args.all_locales,
+    };
+
+    let report = if let Some(from) = args.from {
+        let metadata = std::fs::metadata(&from).map_err(Error::io_read(&from))?;
+        if metadata.len() > MAX_CAPTURE_BYTES as u64 {
+            return Err(Error::Capture(format!(
+                "{} is {} MB; the limit is {} MB",
+                from.display(),
+                metadata.len() / (1024 * 1024),
+                MAX_CAPTURE_BYTES / (1024 * 1024)
+            )));
+        }
+        let bytes = std::fs::read(&from).map_err(Error::io_read(&from))?;
+        capture::capture_bytes(
+            &mut project,
+            &bytes,
+            &request,
+            &format!("file:{}", from.display()),
+        )?
+    } else {
+        capture::capture_from_adb(&mut project, &request, &adb, args.serial.as_deref())?
+    };
+
+    if json_output {
+        println!("{}", json!({"ok": true, "capture": report}));
+    } else {
+        println!("Captured {} from {}", report.slide, report.source);
+        println!(
+            "  {}x{} · {} → {}",
+            report.width,
+            report.height,
+            report.path,
+            report.locales.join(", ")
+        );
+        if report.updated_project {
+            println!("  Updated project.toml screenshot path");
+        }
+        for warning in &report.warnings {
+            println!("  warning: {warning}");
+        }
+        println!(
+            "Next: storegen render --project {} --only {}",
+            project.root.display(),
+            report.slide
+        );
+    }
+    Ok(())
+}
+
 fn run_render(args: RenderArgs, json_output: bool) -> Result<()> {
     let project = Project::load(&args.project)?;
     let mut plan = project.plan()?;
@@ -411,9 +560,11 @@ fn run_render(args: RenderArgs, json_output: bool) -> Result<()> {
                     eprintln!("  - {problem}");
                 }
             }
-            return Err(Error::Message(
-                "committed outputs do not match this render".to_string(),
-            ));
+            return Err(if json_output {
+                Error::Reported
+            } else {
+                Error::Message("committed outputs do not match this render".to_string())
+            });
         }
         if json_output {
             println!(
@@ -552,6 +703,7 @@ struct DoctorReport {
     arch: &'static str,
     rust_version: &'static str,
     gpu: String,
+    adb: String,
     fonts: &'static str,
     network: bool,
     telemetry: bool,
@@ -565,6 +717,21 @@ fn run_doctor(args: DoctorArgs, json_output: bool) -> Result<()> {
     let gpu = match RuneRenderer::new() {
         Ok(_) => "headless Metal/wgpu device ready".to_string(),
         Err(error) => format!("unavailable: {error}"),
+    };
+    let adb = match capture::adb_devices(std::path::Path::new("adb")) {
+        Ok(devices) => {
+            let ready = devices
+                .iter()
+                .filter(|device| device.state == "device")
+                .count();
+            match ready {
+                0 => "available; no device connected (optional, for storegen capture)".to_string(),
+                count => format!("available; {count} device(s) ready"),
+            }
+        }
+        Err(_) => {
+            "not found (optional; install Android platform-tools for storegen capture)".to_string()
+        }
     };
     let presets = storegen_core::preset::Presets::builtin()?;
     let project = if args.project.join("project.toml").is_file() || args.project.is_file() {
@@ -591,6 +758,7 @@ fn run_doctor(args: DoctorArgs, json_output: bool) -> Result<()> {
         arch: std::env::consts::ARCH,
         rust_version: env!("CARGO_PKG_RUST_VERSION"),
         gpu,
+        adb,
         fonts: "Inter (embedded in Rune, SIL OFL 1.1)",
         network: false,
         telemetry: false,
@@ -610,6 +778,7 @@ fn run_doctor(args: DoctorArgs, json_output: bool) -> Result<()> {
         println!("Website: {}", report.website);
         println!("Platform: {} {}", report.os, report.arch);
         println!("GPU: {}", report.gpu);
+        println!("adb: {}", report.adb);
         println!("Fonts: {}", report.fonts);
         println!(
             "Network: {}  Telemetry: {}",
@@ -633,6 +802,8 @@ fn run_doctor(args: DoctorArgs, json_output: bool) -> Result<()> {
     }
     if report.ok {
         Ok(())
+    } else if json_output {
+        Err(Error::Reported)
     } else {
         Err(Error::Message(
             "doctor found a blocking environment problem".to_string(),

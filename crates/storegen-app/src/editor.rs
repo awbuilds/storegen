@@ -19,7 +19,7 @@ use storegen_core::config::{ProjectConfig, SlideConfig};
 use storegen_core::copy::{CopyCatalog, is_key};
 use storegen_core::error::{Error, Result};
 use storegen_core::locale::Locale;
-use storegen_core::model::{Platform, RenderJob, TemplateKind};
+use storegen_core::model::{AssetKind, Platform, RenderJob, TemplateKind};
 use storegen_core::project::Project;
 
 use storegen_templates::templates;
@@ -81,6 +81,7 @@ const WARNING: Color = Color {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 enum TaskKind {
+    Capture,
     Render,
     Validate,
 }
@@ -98,6 +99,12 @@ struct QueueItem {
     id: u64,
     kind: TaskKind,
     slide_id: Option<String>,
+    #[serde(default)]
+    platform: Option<String>,
+    #[serde(default)]
+    device: Option<String>,
+    #[serde(default)]
+    locale: Option<String>,
     label: String,
     status: QueueStatus,
     message: String,
@@ -694,6 +701,20 @@ impl EditorState {
         self.enqueue(TaskKind::Validate, vec![None]);
     }
 
+    fn enqueue_capture_selected(&mut self) {
+        let slide = self.current_slide_index().and_then(|index| {
+            self.inner.as_ref().and_then(|inner| {
+                inner
+                    .project
+                    .config
+                    .slides
+                    .get(index)
+                    .map(|slide| slide.id.clone())
+            })
+        });
+        self.enqueue(TaskKind::Capture, vec![slide]);
+    }
+
     fn enqueue(&mut self, kind: TaskKind, slides: Vec<Option<String>>) {
         self.apply_field_edits(0.0);
         if self.inner.as_ref().is_some_and(|inner| inner.dirty)
@@ -714,22 +735,30 @@ impl EditorState {
             }
         };
         let root = inner.project.root.clone();
+        let platform = inner.platform.as_str().to_string();
+        let device = inner.device.clone();
+        let locale = inner.locale.as_str().to_string();
         let (queued, start) = {
             let Ok(mut queue) = self.queue.lock() else {
                 return;
             };
             let mut queued = 0;
             for slide in slides {
-                let label = match (&kind, &slide) {
+                let label = match (kind, &slide) {
                     (TaskKind::Validate, _) => "Validate".to_string(),
-                    (_, Some(id)) => format!("Render {id}"),
-                    (_, None) => "Render".to_string(),
+                    (TaskKind::Capture, Some(id)) => format!("Capture {id}"),
+                    (TaskKind::Capture, None) => "Capture".to_string(),
+                    (TaskKind::Render, Some(id)) => format!("Render {id}"),
+                    (TaskKind::Render, None) => "Render".to_string(),
                 };
                 let id = queue.next_id;
                 queue.items.push(QueueItem {
                     id,
                     kind,
                     slide_id: slide,
+                    platform: Some(platform.clone()),
+                    device: Some(device.clone()),
+                    locale: Some(locale.clone()),
                     label,
                     status: QueueStatus::Pending,
                     message: String::new(),
@@ -1284,6 +1313,24 @@ fn run_queue_item(
 ) -> (bool, String, Vec<ValidationIssueView>) {
     let mut command = Command::new(exe);
     match item.kind {
+        TaskKind::Capture => {
+            command
+                .args(["capture", "--project"])
+                .arg(root)
+                .arg("--json");
+            if let Some(slide) = &item.slide_id {
+                command.arg("--only").arg(slide);
+            }
+            if let Some(platform) = &item.platform {
+                command.arg("--platform").arg(platform);
+            }
+            if let Some(device) = &item.device {
+                command.arg("--device").arg(device);
+            }
+            if let Some(locale) = &item.locale {
+                command.arg("--locale").arg(locale);
+            }
+        }
         TaskKind::Render => {
             command
                 .args(["render", "--project"])
@@ -1314,6 +1361,7 @@ fn run_queue_item(
             };
             let mut message = if ok {
                 match item.kind {
+                    TaskKind::Capture => "Capture complete".to_string(),
                     TaskKind::Render => "Render complete".to_string(),
                     TaskKind::Validate => "Validation complete".to_string(),
                 }
@@ -1327,7 +1375,16 @@ fn run_queue_item(
             } else {
                 "Command failed".to_string()
             };
-            if !stdout.trim().is_empty() && item.kind == TaskKind::Render {
+            if item.kind == TaskKind::Capture && ok {
+                if let Ok(value) = serde_json::from_str::<serde_json::Value>(stdout.trim())
+                    && let Some(path) = value
+                        .get("capture")
+                        .and_then(|capture| capture.get("path"))
+                        .and_then(serde_json::Value::as_str)
+                {
+                    message = format!("Captured {path}");
+                }
+            } else if !stdout.trim().is_empty() && item.kind == TaskKind::Render {
                 message.push_str(" · ");
                 message.push_str(stdout.trim());
             }
@@ -1425,6 +1482,9 @@ fn poll(state: &mut EditorState, now: f64, _: &mut Tx) -> bool {
             .unwrap_or(false);
         if !running {
             state.refresh_baseline(true);
+            if let Some(inner) = &mut state.inner {
+                inner.preview_dirty = true;
+            }
         }
     }
 
@@ -1532,6 +1592,7 @@ fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
         row()
             .w_full()
             .grow(1.0)
+            .min_h(0.0)
             .child(sidebar)
             .child(canvas)
             .child(inspector),
@@ -1631,6 +1692,7 @@ fn sidebar(inner: &EditorInner) -> El {
     col()
         .w(232.0)
         .h_full()
+        .min_h(0.0)
         .px(12.0)
         .py(14.0)
         .gap(10.0)
@@ -1645,7 +1707,12 @@ fn sidebar(inner: &EditorInner) -> El {
 }
 
 fn canvas(state: &EditorState, inner: &EditorInner) -> El {
-    let mut center = col().grow(1.0).h_full().padding(18.0).gap(10.0).center();
+    let can_capture = inner.platform == Platform::Android
+        && inner
+            .deck
+            .get(inner.selected)
+            .is_some_and(|job| job.kind == AssetKind::Screenshot);
+    let mut center = col().grow(1.0).min_h(0.0).padding(18.0).gap(10.0).center();
     if let Some(preview) = &inner.preview {
         let width = preview.width;
         let height = preview.height;
@@ -1755,9 +1822,17 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
                     .child(strip),
             );
             center = center.child(
-                text("Connected preview · scroll horizontally · drop replaces the selected slide")
-                    .font(TextStyle::new(10.0, 480.0))
-                    .color(MUTED),
+                row()
+                    .gap(8.0)
+                    .center_y()
+                    .child(
+                        text("Connected preview · scroll horizontally · drop replaces the selected slide")
+                            .font(TextStyle::new(10.0, 480.0))
+                            .color(MUTED),
+                    )
+                    .child(action("Capture device", false, can_capture, |s| {
+                        s.enqueue_capture_selected()
+                    })),
             );
         } else {
             center = center.child(live);
@@ -1769,9 +1844,17 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
                 );
             }
             center = center.child(
-                text("Drop a PNG or JPEG on the canvas to replace the screenshot")
-                    .font(TextStyle::new(10.0, 480.0))
-                    .color(MUTED),
+                row()
+                    .gap(8.0)
+                    .center_y()
+                    .child(
+                        text("Drop a PNG or JPEG on the canvas to replace the screenshot")
+                            .font(TextStyle::new(10.0, 480.0))
+                            .color(MUTED),
+                    )
+                    .child(action("Capture device", false, can_capture, |s| {
+                        s.enqueue_capture_selected()
+                    })),
             );
         }
     } else {
@@ -2043,8 +2126,10 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
         .child(action("Delete", false, true, |s| s.delete_slide()));
 
     col()
+        .key("inspector")
         .w(304.0)
         .h_full()
+        .min_h(0.0)
         .px(14.0)
         .py(14.0)
         .gap(12.0)
@@ -2324,6 +2409,9 @@ mod tests {
             id: 7,
             kind: TaskKind::Render,
             slide_id: Some("home".to_string()),
+            platform: Some("android".to_string()),
+            device: Some("phone".to_string()),
+            locale: Some("en-US".to_string()),
             label: "Render home".to_string(),
             status: QueueStatus::Running,
             message: String::new(),
