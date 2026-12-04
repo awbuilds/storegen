@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
-//! Native Storegen preview shell built with Rune.
+//! Native Storegen Studio editor and read-only preview built with Rune.
 
 #![forbid(unsafe_code)]
+
+pub mod editor;
+
+pub use editor::run_editor;
 
 use std::panic::AssertUnwindSafe;
 use std::path::Path;
 
-use rune::{AppSpec, Color, Cx, El, Pixels, SurfaceFit, TextStyle, col, el, text};
+use rune::{App, AppSpec, Color, Cx, El, Pixels, SurfaceFit, TextStyle, col, el, text};
 use storegen_core::error::{Error, Result};
 use storegen_core::model::RenderJob;
 use storegen_core::project::Project;
@@ -17,8 +21,6 @@ struct PreviewState {
     image: Pixels,
     title: String,
     subtitle: String,
-    width: u32,
-    height: u32,
 }
 
 impl PreviewState {
@@ -27,8 +29,6 @@ impl PreviewState {
             image: Pixels::new(),
             title: String::new(),
             subtitle: String::new(),
-            width: 1,
-            height: 1,
         }
     }
 }
@@ -52,14 +52,10 @@ pub fn run_preview(project_path: &Path, only: Option<&str>) -> Result<()> {
         job.locale.as_str(),
         job.slide.id
     );
-    let width = job.preset.width;
-    let height = job.preset.height;
     let state = PreviewState {
         image,
         title,
         subtitle,
-        width,
-        height,
     };
 
     let spec = AppSpec::<PreviewState> {
@@ -73,7 +69,7 @@ pub fn run_preview(project_path: &Path, only: Option<&str>) -> Result<()> {
     };
 
     std::panic::catch_unwind(AssertUnwindSafe(|| {
-        rune::App::new(spec).init(move || state).try_run()
+        App::new(spec).init(move || state).try_run()
     }))
     .map_err(|payload| Error::Render(format!("preview window failed: {payload:?}")))?
     .map_err(|error| Error::Render(format!("preview window failed: {error}")))
@@ -95,8 +91,6 @@ fn view(state: &PreviewState, _: &mut Cx<PreviewState>) -> El {
     let text_colour = rune::color::hex("#f7faff").unwrap_or(Color::WHITE);
     let muted = rune::color::hex("#9aa8bc").unwrap_or(Color::WHITE);
     let accent = rune::color::hex("#39d0ff").unwrap_or(Color::WHITE);
-    let aspect = state.width as f32 / state.height.max(1) as f32;
-    let _ = aspect;
     col()
         .w_full()
         .h_full()
@@ -108,12 +102,12 @@ fn view(state: &PreviewState, _: &mut Cx<PreviewState>) -> El {
                 .w_full()
                 .gap(2.0)
                 .child(
-                    text(&state.title)
+                    text(state.title.clone())
                         .font(TextStyle::new(22.0, 750.0))
                         .color(text_colour),
                 )
                 .child(
-                    text(&state.subtitle)
+                    text(state.subtitle.clone())
                         .font(TextStyle::new(13.0, 450.0))
                         .color(muted),
                 ),

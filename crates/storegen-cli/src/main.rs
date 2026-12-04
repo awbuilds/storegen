@@ -51,6 +51,8 @@ enum Command {
     Render(RenderArgs),
     /// Validate project configuration and rendered assets against store presets.
     Validate(ValidateArgs),
+    /// Open the native Storegen Studio editor.
+    Edit(EditArgs),
     /// Open a read-only native preview window.
     Preview(PreviewArgs),
     /// Report environment, preset, and project health.
@@ -121,6 +123,15 @@ struct ValidateArgs {
     /// Treat warnings as failures.
     #[arg(long)]
     strict: bool,
+}
+
+#[derive(Args, Debug)]
+struct EditArgs {
+    #[arg(long, default_value = ".")]
+    project: PathBuf,
+    /// Arguments passed through to Rune (for example: -- --snap out.png).
+    #[arg(last = true)]
+    rune_args: Vec<String>,
 }
 
 #[derive(Args, Debug)]
@@ -227,6 +238,13 @@ fn run(cli: Cli) -> Result<()> {
         Command::Import(args) => run_import(args, cli.json),
         Command::Render(args) => run_render(args, cli.json),
         Command::Validate(args) => run_validate(args, cli.json),
+        Command::Edit(args) => {
+            storegen_app::run_editor(&args.project, &args.rune_args)?;
+            if cli.json {
+                println!("{}", json!({"ok": true, "editor": true}));
+            }
+            Ok(())
+        }
         Command::Preview(args) => {
             storegen_app::run_preview(&args.project, args.only.as_deref())?;
             if cli.json {

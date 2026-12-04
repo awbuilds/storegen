@@ -13,3 +13,6 @@ authors.workspace = true
 storegen-core.workspace = true
 storegen-templates.workspace = true
 rune.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

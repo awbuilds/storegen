@@ -6,11 +6,11 @@ This file is the onboarding contract for any agent working in this repository. R
 
 - **What:** a native desktop/CLI tool that renders Google Play and App Store marketing assets (screenshots, feature graphics, icons) from one project config.
 - **Stack:** Rust 2024, [Rune](https://github.com/anomalyco/rune) for GPU UI/offscreen rendering, `image` for codecs, `serde`/`toml` for config, `blake3` for hashes, `clap` for the CLI.
-- **Version:** `0.0.1` across the workspace. Do **not** tag or create a GitHub Release unless the user explicitly asks.
+- **Version:** `0.1.0` across the workspace. Do **not** tag or create a GitHub Release unless the user explicitly asks.
 - **Public repo:** <https://github.com/awbuilds/storegen> (MIT).
 - **Website:** <https://awbuilds.github.io/storegen/> (GitHub Pages, static files in `website/`).
 - **Rune pin:** `c56b9816d8d158be506981168018cf5421a5a4db` (Rust `1.99.1`). Keep every `[patch.crates-io]` entry at the same revision.
-- **Status:** v0.0.1 is the MVP CLI/renderer. The full native editor is planned for v0.1.0. `storegen preview` is read-only.
+- **Status:** v0.1.0 ships the CLI/renderer plus the native Storegen Studio editor. `storegen edit` opens the editor; `storegen preview` is a read-only viewer.
 
 ## Non-negotiable hard requirements
 
@@ -46,7 +46,7 @@ This repo is public. Never commit app screenshots, private copy, brand assets, c
 
 ### 4. Do not tag or release without an explicit request
 
-Version is `0.0.1`. Do not create a git tag, GitHub Release, Homebrew formula, or release workflow run unless asked. The presence of a changelog entry is not permission to release.
+Version is `0.1.0`. Do not create a git tag, GitHub Release, Homebrew formula, or release workflow run unless asked. The presence of a changelog entry is not permission to release.
 
 ### 5. Keep output deterministic
 
@@ -96,7 +96,7 @@ crates/
   storegen-core/       config, copy catalog, model, presets, validation, manifest, render orchestration
   storegen-import/     legacy app-store-screenshots.json parser and migration
   storegen-templates/  Rune scene builder, built-in templates, offscreen renderer
-  storegen-app/        native Rune preview shell (editor target for v0.1.0)
+  storegen-app/        native Rune editor (Storegen Studio) and read-only preview
   storegen-cli/        clap CLI, JSON output, panic boundary, doctor
 presets/               versioned store presets (also embedded in core)
 examples/sample-app/   synthetic public deck + committed outputs
@@ -106,7 +106,9 @@ docs/                  user guides, architecture, roadmap, handoffs
 
 Key entry points:
 
-- `crates/storegen-cli/src/main.rs` — command parsing, panic hook, exit codes, all CLI flows.
+- `crates/storegen-cli/src/main.rs` — command parsing, panic hook, exit codes, all CLI flows including `storegen edit`.
+- `crates/storegen-app/src/editor.rs` — native Storegen Studio state, autosave/undo, background render/validate, and Rune editor view.
+- `crates/storegen-app/src/lib.rs` — read-only preview window.
 - `crates/storegen-core/src/project.rs` — project loading, scaffolding, slide resolution, render planning, output paths.
 - `crates/storegen-core/src/render.rs` — cache keys, atomic output encoding, manifest assembly, `--check` comparison.
 - `crates/storegen-core/src/validation.rs` — store constraints and report.

@@ -44,7 +44,7 @@
   <main id="docs">
     <section class="docs-hero">
       <div class="wrap">
-        <p class="eyebrow"><span class="dot"></span> v0.0.1 · CLI + renderer · MIT</p>
+        <p class="eyebrow"><span class="dot"></span> v0.1.0 · CLI + renderer + editor · MIT</p>
         <h1>Documentation</h1>
         <p class="lede">Everything needed to go from an empty folder to validated store assets — and to keep the pipeline honest in CI.</p>
       </div>
@@ -73,7 +73,7 @@
 
       <article class="docs-body">
         <h2 id="quickstart">Quick start</h2>
-        <p>Storegen 0.0.1 is a native CLI and renderer. It builds a deck from one <code>project.toml</code>, renders it with Rune’s offscreen GPU path, and validates the result against versioned store presets.</p>
+        <p>Storegen 0.1.0 is a native CLI, renderer, and editor. It builds a deck from one <code>project.toml</code>, renders it with Rune’s offscreen GPU path, and validates the result against versioned store presets.</p>
         <div class="code-panel">
           <div class="code-head"><span class="lights"><i></i><i></i><i></i></span><span>terminal</span><button class="copy" data-copy="storegen init &quot;My App&quot;&#10;storegen render --project store-assets --verbose&#10;storegen validate --project store-assets --strict">copy</button></div>
 <pre><span class="g">$</span> storegen init <span class="v">"My App"</span>
@@ -124,7 +124,8 @@
             <tr><td><code>storegen render</code></td><td>Render every planned asset. Filters: <code>--platform</code>, <code>--device</code>, <code>--locale</code>, <code>--only</code>. Output: <code>--out</code>. Cache: <code>--force</code>.</td></tr>
             <tr><td><code>storegen render --check</code></td><td>Render into a temporary directory and compare hashes with the committed manifest. Exit 1 on drift.</td></tr>
             <tr><td><code>storegen validate --strict</code></td><td>Validate dimensions, alpha, file size, deck counts, copy, contrast, manifest hashes. Warnings fail with <code>--strict</code>.</td></tr>
-            <tr><td><code>storegen preview</code></td><td>Open a read-only native Rune window for one slide. This is not the full editor.</td></tr>
+            <tr><td><code>storegen edit</code></td><td>Open Storegen Studio: deck list, live canvas, copy inspector, template/style controls, reorder/duplicate/delete, autosave, undo/redo, and background render/validate.</td></tr>
+            <tr><td><code>storegen preview</code></td><td>Open a read-only native Rune window for one slide.</td></tr>
             <tr><td><code>storegen doctor</code></td><td>Report GPU availability, Rune revision, preset age, output writability, and project health.</td></tr>
           </tbody>
         </table></div>
@@ -251,14 +252,15 @@ subheadline = <span class="v">"Live latency, jitter, loss, and DNS."</span></pre
         <p>Library code returns <code>Result</code> instead of panicking on bad input. The CLI installs a panic hook, catches unwinds at command and renderer boundaries, and exits nonzero with a readable message. Image size, count, and path traversal limits are enforced; writes are atomic.</p>
         <p>Report vulnerabilities privately following <a href="https://github.com/awbuilds/storegen/blob/main/SECURITY.md">SECURITY.md</a>. Do not open a public issue with a working exploit.</p>
 
-        <h2 id="roadmap">Roadmap &amp; limits in 0.0.1</h2>
+        <h2 id="roadmap">Roadmap &amp; limits in 0.1.0</h2>
         <ul>
-          <li><strong>Included:</strong> CLI, nine templates, presets, import, validation, GPP/Fastlane/generic layouts, incremental cache, read-only Rune preview, sample app, CI, MIT release skeleton.</li>
-          <li><strong>Next (v0.1.0):</strong> full Rune editor — deck list, canvas, inspector, drag reorder, inline copy editing, autosave, undo/redo, render queue, validation panel.</li>
+          <li><strong>Included:</strong> CLI, nine templates, presets, import, validation, GPP/Fastlane/generic layouts, incremental cache, native editor, read-only preview, sample app, CI, MIT release skeleton.</li>
+          <li><strong>Shipped in v0.1.0:</strong> deck list, live canvas, copy/template/style inspector, reorder/duplicate/delete, autosave, undo/redo, background render/validate, open output, headless snapshots.</li>
+          <li><strong>Next editor pass:</strong> screenshot drag-and-drop, safe-area and connected/isolated overlays, before/after diff, persistent render queue.</li>
           <li><strong>Later:</strong> adb screenshot capture, optional Play Developer API upload, promo frames, multi-app library.</li>
           <li><strong>Not in scope:</strong> a general image editor, freeform vector design, store listing management, pricing, or upload credentials in the public repo.</li>
         </ul>
-        <p>Version 0.0.1 is intentionally a small, honest foundation: one renderer, one config, one validation path, and no browser. See the <a href="https://github.com/awbuilds/storegen/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">contributing guide</a>.</p>
+        <p>Version 0.1.0 is a small, honest foundation: one renderer, one config, one validation path, a native editor, and no browser. See the <a href="https://github.com/awbuilds/storegen/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md">contributing guide</a>.</p>
       </article>
     </div>
   </main>
@@ -277,7 +279,7 @@ subheadline = <span class="v">"Live latency, jitter, loss, and DNS."</span></pre
           <a href="https://github.com/awbuilds/storegen/blob/main/LICENSE">MIT License</a>
         </div>
       </div>
-      <small>© 2026 awbuilds · Storegen v0.0.1 · Built with Rust and Rune</small>
+      <small>© 2026 awbuilds · Storegen v0.1.0 · Built with Rust and Rune</small>
     </div>
   </footer>
   <script src="./app.js" defer></script>
