@@ -83,9 +83,9 @@ Storegen is deliberately small at 0.8.0. The goal is one trustworthy renderer, o
 
 ## CI hardening (shipped after v0.8.0)
 
-- Added a Linux CI job on \`ubuntu-latest\` with Rune's documented Vulkan/windowing packages.
+- Added a Linux CI job on `ubuntu-latest` with Rune's documented Vulkan/windowing packages.
 - Runs fmt, clippy, the full test suite, doctor, and a sample render/check/validate on lavapipe.
-- Fixed the feature-graphic caption headroom for script fallback fonts; \`TEMPLATE_VERSION\` is 3.
+- Fixed the feature-graphic caption headroom for script fallback fonts; `TEMPLATE_VERSION` is 3.
 
 Next: optional Play upload, promo frames, and a Windows CI job.
 
