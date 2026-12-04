@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.8.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.9.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -80,6 +80,13 @@ Storegen is deliberately small at 0.8.0. The goal is one trustworthy renderer, o
 - The importer copies screenshots, preserves copy, reports unmapped fields, and opens the migrated deck.
 - The launcher row now holds New project, Import deck, and Open folder.
 - Version 0.8.0; no tag or release.
+
+## v0.9.0 — project library (shipped)
+
+- `storegen projects` lists recent decks with name, path, and last-opened time.
+- `--forget <path>` removes one deck; `--clear` removes all; both support `--json`.
+- The launcher and CLI share the same atomic `recent.json`.
+- Version 0.9.0; no tag or release.
 
 ## CI hardening (shipped after v0.8.0)
 

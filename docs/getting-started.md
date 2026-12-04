@@ -14,7 +14,7 @@ Rune is pre-release and is pinned to a revision in the workspace `Cargo.toml`. T
 
 ```sh
 cargo install --git https://github.com/awbuilds/storegen.git storegen-cli
-storegen --version   # storegen 0.8.0
+storegen --version   # storegen 0.9.0
 storegen doctor      # GPU, presets, fonts, project health
 ```
 
@@ -67,7 +67,7 @@ storegen edit                  # current deck, or the recent-project launcher
 storegen edit --project store-assets
 ```
 
-Storegen Studio is the native editor: a recent-project launcher that can also create or import a deck, platform/device/locale selection, isolated/connected canvas, copy and style controls, drag reorder, duplicate/delete, replace/reveal/clear the resolved screenshot, drops scoped to one or all locales, device capture, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. **All projects** returns to the launcher. Use `-- --snap out.png` to render the editor headlessly for QA.
+Storegen Studio is the native editor: a recent-project launcher that can also create or import a deck, with `storegen projects` for managing that list, platform/device/locale selection, isolated/connected canvas, copy and style controls, drag reorder, duplicate/delete, replace/reveal/clear the resolved screenshot, drops scoped to one or all locales, device capture, a safe-area overlay, last-render compare, a persistent render queue, a clickable validation panel, autosave, undo/redo, and keyboard shortcuts. **All projects** returns to the launcher. Use `-- --snap out.png` to render the editor headlessly for QA.
 
 ## Capture from a device
 
@@ -80,6 +80,19 @@ storegen capture --project store-assets --only home --all-locales
 ```
 
 The command verifies the PNG, writes it atomically, and records the screenshot path in `project.toml` when the slide had none. Use `--serial` to choose between multiple devices, and `--from shot.png` to import an existing image instead of calling adb. Storegen Studio exposes the same action as **Capture device** under the canvas.
+
+## Recent projects
+
+`storegen edit` remembers decks in the user config directory. Manage that list without opening the editor:
+
+```sh
+storegen projects
+storegen projects --json
+storegen projects --forget path/to/store-assets
+storegen projects --clear
+```
+
+Missing folders are pruned on load. Set `STOREGEN_CONFIG_DIR` to keep the list somewhere else.
 
 ## Preview
 

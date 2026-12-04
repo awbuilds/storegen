@@ -37,7 +37,7 @@ Each app keeps its own `store-assets/` folder with a **project.toml**, localized
 
 ## Status
 
-**v0.8.0 brings legacy import into Studio.** The launcher can create a new deck, import an existing `app-store-screenshots.json`, or open a recent one; the screenshot inspector can replace an asset through the native image picker. It builds on v0.7.0 create-and-pick, v0.6.0 recent projects, v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop (connected/isolated canvas, last-render comparison, persistent render queue, validation panel, per-locale drops, keyboard shortcuts), nine built-in templates, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
+**v0.9.0 adds project-library management.** `storegen projects` lists the decks in the recent-project launcher, forgets one by path, or clears the list. It builds on v0.8.0 import-in-Studio, v0.7.0 create-and-pick, v0.6.0 recent projects, v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop, nine built-in templates, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
 
 The project is macOS-first. Linux and Windows are supported through Rune’s wgpu backends; the macOS Apple-silicon path is the reference for deterministic output.
 
@@ -120,6 +120,7 @@ storegen render              render every planned asset
 storegen render --check      verify committed outputs against a fresh render
 storegen validate --strict   check dimensions, alpha, counts, copy, hashes
 storegen edit                open Storegen Studio (native editor)
+storegen projects            list or manage recent projects
 storegen preview             open a read-only native Rune window
 storegen doctor              GPU, preset, and project health
 ```
@@ -148,7 +149,7 @@ One project per app. A platform declares devices, locales, and an output layout.
 
 ## Templates and presets
 
-Nine templates ship in v0.8.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
+Nine templates ship in v0.9.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
 
 Presets are embedded, versioned, and validate exact pixel dimensions, format, alpha rules, file size, and screenshot counts. Bundled sizes include Android phone/tall/7-inch/10-inch, Play feature graphic and icon, iPhone 6.9/6.5, and iPad 13-inch. See [docs/presets.md](docs/presets.md).
 

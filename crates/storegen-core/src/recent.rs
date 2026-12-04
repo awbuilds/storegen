@@ -61,10 +61,37 @@ impl RecentProjects {
         self.projects.truncate(MAX_RECENT_PROJECTS);
     }
 
+    /// Remove one project from the list, returning whether it was present.
+    pub fn forget(&mut self, root: &Path) -> bool {
+        let path = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        let before = self.projects.len();
+        self.projects.retain(|entry| entry.path != path);
+        before != self.projects.len()
+    }
+
+    pub fn clear(&mut self) {
+        self.projects.clear();
+    }
+
     /// Remove entries that no longer point at a project directory.
     pub fn prune_missing(&mut self) {
         self.projects
             .retain(|entry| entry.path.join("project.toml").is_file());
+    }
+}
+
+impl RecentProject {
+    /// A compact UTC timestamp for the CLI, or `None` for an old entry.
+    pub fn opened_label(&self) -> Option<String> {
+        let opened = time::OffsetDateTime::from_unix_timestamp(self.opened_at).ok()?;
+        Some(format!(
+            "{:04}-{:02}-{:02} {:02}:{:02}",
+            opened.year(),
+            opened.month() as u8,
+            opened.day(),
+            opened.hour(),
+            opened.minute()
+        ))
     }
 }
 
@@ -130,6 +157,31 @@ mod tests {
         recent.prune_missing();
         assert_eq!(recent.projects.len(), 1);
         assert_eq!(recent.projects[0].name, "Second");
+    }
+
+    #[test]
+    fn forget_and_clear_manage_the_list() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = project(dir.path(), "first");
+        let second = project(dir.path(), "second");
+        let mut recent = RecentProjects::default();
+        recent.remember(&first, "First");
+        recent.remember(&second, "Second");
+        assert!(recent.forget(&first));
+        assert!(!recent.forget(&first));
+        assert_eq!(recent.projects.len(), 1);
+        recent.clear();
+        assert!(recent.projects.is_empty());
+    }
+
+    #[test]
+    fn opened_label_is_stable_for_a_known_timestamp() {
+        let entry = RecentProject {
+            path: PathBuf::from("/tmp/example"),
+            name: "Example".to_string(),
+            opened_at: 1_800_000_000,
+        };
+        assert_eq!(entry.opened_label().as_deref(), Some("2027-01-15 08:00"));
     }
 
     #[test]
