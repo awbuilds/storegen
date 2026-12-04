@@ -1,0 +1,40 @@
+schema = 1
+version = "2026.12.1"
+updated = "2026-12-04"
+
+# Promo stills are landscape 16:9 frames for trailers, social posts, and press
+# kits. They reuse the feature-graphic composition and are not uploaded as a
+# store screenshot slot.
+[[presets]]
+id = "promo-android-1920x1080"
+platform = "android"
+device = "promo"
+kind = "promo"
+label = "Promo still (Android)"
+width = 1920
+height = 1080
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 0
+max_screenshots = 0
+store_folder = "promo"
+min_source_width = 320
+min_source_height = 568
+
+[[presets]]
+id = "promo-ios-1920x1080"
+platform = "ios"
+device = "promo"
+kind = "promo"
+label = "Promo still (iOS)"
+width = 1920
+height = 1080
+format = "png"
+alpha = false
+max_bytes = 8388608
+min_screenshots = 0
+max_screenshots = 0
+store_folder = "promo"
+min_source_width = 320
+min_source_height = 568

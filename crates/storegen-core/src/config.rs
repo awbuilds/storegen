@@ -102,7 +102,7 @@ impl ProjectConfig {
             || !self.brand.font_body.eq_ignore_ascii_case("Inter")
         {
             return Err(Error::Config(
-                "Storegen 0.9.0 renders with Inter (embedded in Rune); custom brand fonts are not supported yet"
+                "Storegen 0.10.0 renders with Inter (embedded in Rune); custom brand fonts are not supported yet"
                     .to_string(),
             ));
         }

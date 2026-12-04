@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.9.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.10.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -94,7 +94,14 @@ Storegen is deliberately small at 0.9.0. The goal is one trustworthy renderer, o
 - Runs fmt, clippy, the full test suite, doctor, and a sample render/check/validate on lavapipe.
 - Fixed the feature-graphic caption headroom for script fallback fonts; `TEMPLATE_VERSION` is 3.
 
-Next: optional Play upload, promo frames, and signed binaries.
+## v0.10.0 — promo stills (shipped)
+
+- `storegen promo` renders every screenshot slide as a 1920×1080 landscape still.
+- Promo frames use the feature-graphic composition and a dedicated preset (`promo-android-1920x1080`, `promo-ios-1920x1080`).
+- Output lives under `out/promo/` with its own `manifest.json`; `--check` verifies same-runner determinism.
+- Version 0.10.0; no tag or release.
+
+Next: optional Play upload and signed binaries.
 
 ## Later
 

@@ -48,6 +48,7 @@ pub enum AssetKind {
     Screenshot,
     FeatureGraphic,
     Icon,
+    Promo,
 }
 
 impl AssetKind {
@@ -56,6 +57,7 @@ impl AssetKind {
             Self::Screenshot => "screenshot",
             Self::FeatureGraphic => "feature-graphic",
             Self::Icon => "icon",
+            Self::Promo => "promo",
         }
     }
 }

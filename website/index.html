@@ -72,7 +72,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow"><span class="dot"></span> v0.9.0 <span class="chip">MIT</span> Rust + Rune</p>
+          <p class="eyebrow"><span class="dot"></span> v0.10.0 <span class="chip">MIT</span> Rust + Rune</p>
           <h1>Store screenshots,<br /><span class="gradient">without the browser.</span></h1>
           <p class="lede">
             One native renderer for Google Play and the App Store. Describe your deck in TOML,
@@ -153,6 +153,11 @@
             <p><code>storegen capture</code> pulls the current Android emulator or device screen into the selected slide, writes it atomically, and updates <code>project.toml</code>.</p>
           </article>
           <article class="card reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="m10 10 5 2-5 2v-4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+            <h3>Promo stills</h3>
+            <p><code>storegen promo</code> exports 1920×1080 landscape frames for trailers, social posts, and press kits, with their own manifest and <code>--check</code>.</p>
+          </article>
+          <article class="card reveal">
             <div class="icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V5h6l3 4h5v10H5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
             <h3>Import the old decks</h3>
             <p>Point <code>storegen import</code> at an existing <code>app-store-screenshots.json</code>. Screenshots are copied, copy is preserved, and unmapped fields are reported.</p>
@@ -188,6 +193,7 @@
           <figure class="shot reveal"><img src="./assets/gallery/compare.png" alt="Two-device feature grid" loading="lazy" width="540" height="960" /><span class="label">Feature grid</span></figure>
           <figure class="shot reveal"><img src="./assets/gallery/iphone-home.png" alt="iPhone preset render" loading="lazy" width="540" height="960" /><span class="label">iPhone 6.9″</span></figure>
           <figure class="shot wide reveal"><img src="./assets/gallery/feature-graphic.png" alt="Google Play feature graphic" loading="lazy" width="1024" height="500" /><span class="label">Feature graphic · 1024×500</span></figure>
+          <figure class="shot wide reveal"><img src="./assets/gallery/promo.png" alt="1920x1080 promo still" loading="lazy" width="1920" height="1080" /><span class="label">Promo still · 1920×1080</span></figure>
           <figure class="shot reveal"><img src="./assets/gallery/sync.png" alt="Connected canvas template" loading="lazy" width="540" height="960" /><span class="label">Connected canvas</span></figure>
         </div>
         <p class="gallery-note">Synthetic sample content. No private app assets, screenshots, or brand files are included in this repository.</p>
@@ -348,7 +354,7 @@ render --check passed: 24 committed asset(s) match.
           <a class="doc-link" href="./docs.html#import"><strong>Import</strong><span>Migrate legacy decks.</span></a>
           <a class="doc-link" href="./docs.html#ci"><strong>CI</strong><span>Render and check in Actions.</span></a>
           <a class="doc-link" href="./docs.html#determinism"><strong>Determinism</strong><span>Hashes, cache, platforms.</span></a>
-          <a class="doc-link" href="./docs.html#roadmap"><strong>Roadmap</strong><span>What ships after 0.9.0.</span></a>
+          <a class="doc-link" href="./docs.html#roadmap"><strong>Roadmap</strong><span>What ships after 0.10.0.</span></a>
           <a class="doc-link" href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md"><strong>Contributing</strong><span>MIT, issues, pull requests.</span></a>
         </div>
       </div>
@@ -358,7 +364,7 @@ render --check passed: 24 committed asset(s) match.
       <div class="cta-final reveal">
         <p class="kicker">Start small</p>
         <h2>Render your next deck once. Then never open the browser editor again.</h2>
-        <p>Storegen 0.9.0 is the open-source CLI, renderer, and native editor, with project creation, legacy import, a managed recent-project library, a screenshot picker, drag reorder, and Android device capture. Open Studio with <code>storegen edit</code>.</p>
+        <p>Storegen 0.10.0 is the open-source CLI, renderer, and native editor, with 16:9 promo stills, project creation, legacy import, a managed recent-project library, a screenshot picker, drag reorder, and Android device capture. Open Studio with <code>storegen edit</code>.</p>
         <a class="button primary" href="./docs.html#quickstart">Quick start</a>
         <a class="button" href="https://github.com/awbuilds/storegen">Star on GitHub</a>
       </div>
@@ -380,7 +386,7 @@ render --check passed: 24 committed asset(s) match.
           <a href="https://github.com/awbuilds/storegen/blob/main/LICENSE">MIT License</a>
         </div>
       </div>
-      <small>© 2026 awbuilds · Storegen v0.9.0 · Built with Rust and Rune · <a href="https://github.com/awbuilds/storegen/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></small>
+      <small>© 2026 awbuilds · Storegen v0.10.0 · Built with Rust and Rune · <a href="https://github.com/awbuilds/storegen/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></small>
     </div>
   </footer>
 

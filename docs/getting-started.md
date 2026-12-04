@@ -14,7 +14,7 @@ Rune is pre-release and is pinned to a revision in the workspace `Cargo.toml`. T
 
 ```sh
 cargo install --git https://github.com/awbuilds/storegen.git storegen-cli
-storegen --version   # storegen 0.9.0
+storegen --version   # storegen 0.10.0
 storegen doctor      # GPU, presets, fonts, project health
 ```
 
@@ -93,6 +93,15 @@ storegen projects --clear
 ```
 
 Missing folders are pruned on load. Set `STOREGEN_CONFIG_DIR` to keep the list somewhere else.
+
+## Promo stills
+
+```sh
+storegen promo --project store-assets
+storegen promo --project store-assets --check
+```
+
+Promo stills are 1920×1080 landscape frames built from the feature-graphic composition. They are written under `store-assets/out/promo/<platform>/<device>/<locale>/` with their own manifest. Use `--platform`, `--device`, `--locale`, and `--only` to narrow a run. They are not store screenshot slots and are not part of `storegen validate`.
 
 ## Preview
 

@@ -30,6 +30,9 @@ pub struct RenderOptions {
     pub update_cache: bool,
     /// Merge rendered entries into the existing manifest instead of replacing it.
     pub merge_manifest: bool,
+    /// Namespace for cache keys when several render roots share one project
+    /// (for example `promo/`). Empty for the normal render.
+    pub cache_prefix: &'static str,
 }
 
 #[derive(Clone, Debug)]
@@ -91,7 +94,11 @@ pub fn render_all(
         let output_path = safe_join(&options.output_root, &job.output)?;
         let relative = job.output.clone();
         let fingerprint = input_fingerprint(project, job)?;
-        let cache_key = job.output.to_string_lossy().replace('\\', "/");
+        let cache_key = format!(
+            "{}{}",
+            options.cache_prefix,
+            job.output.to_string_lossy().replace('\\', "/")
+        );
         let cache_matches = !options.force
             && cache.outputs.get(&cache_key).is_some_and(|entry| {
                 entry.fingerprint == fingerprint

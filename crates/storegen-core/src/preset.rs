@@ -13,6 +13,7 @@ use crate::model::{AssetKind, ImageFormat, Platform};
 
 pub const ANDROID_PRESETS: &str = include_str!("presets/android.toml");
 pub const APPLE_PRESETS: &str = include_str!("presets/apple.toml");
+pub const PROMO_PRESETS: &str = include_str!("presets/promo.toml");
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PresetLibrary {
@@ -71,7 +72,12 @@ impl Preset {
                 message: "dimensions exceed the 8192px render limit".to_string(),
             });
         }
-        if self.alpha && matches!(self.kind, AssetKind::Screenshot | AssetKind::FeatureGraphic) {
+        if self.alpha
+            && matches!(
+                self.kind,
+                AssetKind::Screenshot | AssetKind::FeatureGraphic | AssetKind::Promo
+            )
+        {
             return Err(Error::Preset {
                 preset: self.id.clone(),
                 message: "screenshots and feature graphics must not have an alpha channel"
@@ -116,7 +122,7 @@ impl Presets {
         let mut all = Vec::new();
         let mut version = String::new();
         let mut updated = String::new();
-        for text in [ANDROID_PRESETS, APPLE_PRESETS] {
+        for text in [ANDROID_PRESETS, APPLE_PRESETS, PROMO_PRESETS] {
             let lib: PresetLibrary = toml::from_str(text).map_err(|source| Error::Parse {
                 path: PathBuf::from("<embedded presets>"),
                 source: Box::new(source),

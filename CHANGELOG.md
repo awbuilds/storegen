@@ -2,6 +2,30 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.10.0] — 2026-12-04
+
+Promo stills.
+
+### Added
+
+- `storegen promo` renders every screenshot slide as a 1920×1080 landscape still.
+- Promo frames use the feature-graphic composition and dedicated presets: `promo-android-1920x1080` and `promo-ios-1920x1080`.
+- Output lives under `out/promo/<platform>/<device>/<locale>/` with its own `manifest.json`.
+- `storegen promo --check` re-renders into a temporary directory and compares hashes; `--json` reports the same render summary.
+- Filters: `--platform`, `--device`, `--locale`, `--only`, `--out`, `--force`.
+- Promo renders use a separate cache namespace, so normal and promo runs do not evict each other.
+- Core `Project::plan_promo` and `AssetKind::Promo` with planning tests.
+
+### Changed
+
+- Workspace version is `0.10.0`.
+
+### Known limitations
+
+- Promo stills are for trailers, social posts, and press kits; they are not uploaded as a store screenshot slot.
+- Promo frames are not part of `storegen validate`; use `promo --check` and the preset dimensions.
+- Optional Play upload and signed binaries remain future work.
+
 ## [0.9.0] — 2026-12-04
 
 Project library.
@@ -247,6 +271,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.10.0]: https://github.com/awbuilds/storegen
 [0.9.0]: https://github.com/awbuilds/storegen
 [0.8.0]: https://github.com/awbuilds/storegen
 [0.7.0]: https://github.com/awbuilds/storegen

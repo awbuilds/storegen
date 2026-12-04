@@ -13,12 +13,12 @@ fn storegen() -> Command {
 }
 
 #[test]
-fn version_is_zero_nine_zero() {
+fn version_is_zero_ten_zero() {
     storegen()
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("0.9.0"));
+        .stdout(predicate::str::contains("0.10.0"));
 }
 
 #[test]
@@ -332,4 +332,31 @@ fn projects_lists_and_manages_recent_decks() {
         serde_json::from_str(&std::fs::read_to_string(config.join("recent.json")).unwrap())
             .unwrap();
     assert!(stored["projects"].as_array().unwrap().is_empty());
+}
+#[test]
+fn promo_exports_landscape_frames_and_checks() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("store-assets");
+    storegen()
+        .args(["init", "Promo Test", "--dir"])
+        .arg(&project)
+        .assert()
+        .success();
+    storegen()
+        .args(["promo", "--project"])
+        .arg(&project)
+        .arg("--force")
+        .assert()
+        .success();
+    let frame = project.join("out/promo/android/phone/en-US/01-home.png");
+    let info = storegen_core::imageinfo::inspect(&frame).unwrap();
+    assert_eq!((info.width, info.height), (1920, 1080));
+    assert!(project.join("out/promo/manifest.json").is_file());
+    storegen()
+        .args(["promo", "--project"])
+        .arg(&project)
+        .arg("--check")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("promo --check passed"));
 }
