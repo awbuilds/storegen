@@ -16,6 +16,8 @@ Presets encode store pixel sizes and basic rules. They are embedded TOML files i
 | `ios-iphone-6.5-1242x2688` | iOS | 1242×2688 | PNG/JPEG | no |
 | `ios-ipad-13-2064x2752` | iOS | 2064×2752 | PNG/JPEG | no |
 | `ios-icon-1024x1024` | iOS | 1024×1024 | PNG | yes |
+| `promo-android-1920x1080` | Android | 1920×1080 | PNG | no |
+| `promo-ios-1920x1080` | iOS | 1920×1080 | PNG | no |
 
 Each preset also records minimum source dimensions, screenshot count limits, a store folder/file name, and a byte limit. Presets are a convenience; the stores' current published rules remain the source of truth.
 
@@ -54,6 +56,13 @@ min_source_height = 568
 out/android/phone/en-US/01-home.png
 out/android/en-US/feature-graphic.png
 out/android/icon.png
+```
+
+**promo** (separate root and manifest)
+
+```text
+out/promo/android/phone/en-US/01-home.png
+out/promo/manifest.json
 ```
 
 **gpp** (set `[project].output` to `src/main/play/listings`)
