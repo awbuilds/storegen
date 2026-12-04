@@ -81,7 +81,7 @@ impl RecentProjects {
 }
 
 impl RecentProject {
-    /// A compact local timestamp for the CLI, or `None` for an old entry.
+    /// A compact UTC timestamp for the CLI, or `None` for an old entry.
     pub fn opened_label(&self) -> Option<String> {
         let opened = time::OffsetDateTime::from_unix_timestamp(self.opened_at).ok()?;
         Some(format!(
