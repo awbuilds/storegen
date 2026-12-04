@@ -3541,20 +3541,21 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "storegen-app"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "image",
  "rune",
  "serde",
  "serde_json",
  "storegen-core",
+ "storegen-import",
  "storegen-templates",
  "tempfile",
 ]
 
 [[package]]
 name = "storegen-cli"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -3572,7 +3573,7 @@ dependencies = [
 
 [[package]]
 name = "storegen-core"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "blake3",
  "image",
@@ -3588,7 +3589,7 @@ dependencies = [
 
 [[package]]
 name = "storegen-import"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3598,7 +3599,7 @@ dependencies = [
 
 [[package]]
 name = "storegen-templates"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "image",
  "rune",

@@ -11,6 +11,7 @@ authors.workspace = true
 
 [dependencies]
 storegen-core.workspace = true
+storegen-import.workspace = true
 storegen-templates.workspace = true
 rune.workspace = true
 image.workspace = true

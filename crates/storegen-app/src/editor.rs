@@ -369,6 +369,29 @@ impl EditorState {
         self.open_project(&root)
     }
 
+    fn import_project(
+        &mut self,
+        legacy: &Path,
+        out: &Path,
+    ) -> Result<storegen_import::ImportReport> {
+        let report = storegen_import::import(legacy, out, false)?;
+        self.open_project(out)?;
+        if let Some(inner) = &mut self.inner {
+            inner.status = format!("Imported {} slide(s) from {}", report.slides, report.source);
+            if !report.unmapped.is_empty() {
+                inner
+                    .status
+                    .push_str(&format!(" · {} unmapped field(s)", report.unmapped.len()));
+            }
+            if !report.warnings.is_empty() {
+                inner
+                    .status
+                    .push_str(&format!(" · {} warning(s)", report.warnings.len()));
+            }
+        }
+        Ok(report)
+    }
+
     fn persist_recent(&self) {
         if let Some(path) = &self.recent_path {
             // A read-only or missing config directory must not block opening a project.
@@ -1853,6 +1876,47 @@ fn launcher_view(state: &EditorState) -> El {
                     s.new_project_open = !s.new_project_open;
                     s.new_project_message.clear();
                 }))
+                .child(action_tx("Import deck…", false, true, |_s, tx| {
+                    tx.open_file(
+                        FileDialogOptions {
+                            title: "Import app-store-screenshots.json".to_string(),
+                            ..Default::default()
+                        }
+                        .filter("JSON", &["json"]),
+                        |s: &mut EditorState, result, tx| match result {
+                            Ok(Some(legacy)) => {
+                                let directory =
+                                    legacy.parent().map(|path| path.to_path_buf());
+                                tx.open_folder(
+                                    FileDialogOptions {
+                                        title: "Choose an output folder".to_string(),
+                                        directory,
+                                        ..Default::default()
+                                    },
+                                    move |s: &mut EditorState, result, _| match result {
+                                        Ok(Some(out)) => {
+                                            if let Err(error) =
+                                                s.import_project(&legacy, &out)
+                                            {
+                                                s.launcher_message =
+                                                    format!("Import failed: {error}");
+                                            }
+                                        }
+                                        Ok(None) => {}
+                                        Err(error) => {
+                                            s.launcher_message =
+                                                format!("Folder picker failed: {error}");
+                                        }
+                                    },
+                                );
+                            }
+                            Ok(None) => {}
+                            Err(error) => {
+                                s.launcher_message = format!("File picker failed: {error}");
+                            }
+                        },
+                    );
+                }))
                 .child(
                     el().key("open-folder")
                         .h(32.0)
@@ -3144,5 +3208,44 @@ mod tests {
         launcher.recent_path = None;
         assert!(launcher.create_project("   ", dir.path()).is_err());
         assert!(launcher.inner.is_none());
+    }
+    #[test]
+    fn launcher_imports_a_legacy_deck() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("legacy");
+        std::fs::create_dir_all(source.join("screenshots")).unwrap();
+        std::fs::write(
+            source.join("screenshots/home.png"),
+            storegen_core::imageinfo::tiny_png(8, 8, false),
+        )
+        .unwrap();
+        let deck = serde_json::json!({
+            "schemaVersion": 2,
+            "appName": "Legacy Demo",
+            "locales": ["en"],
+            "locale": "en",
+            "device": "android",
+            "slidesByDevice": {
+                "android": [{
+                    "id": "home",
+                    "layout": "hero",
+                    "headline": {"en": "Hello"},
+                    "screenshot": "/screenshots/home.png"
+                }]
+            }
+        });
+        let legacy = source.join("app-store-screenshots.json");
+        std::fs::write(&legacy, serde_json::to_string_pretty(&deck).unwrap()).unwrap();
+        let out = dir.path().join("store-assets");
+        let mut launcher = EditorState::launcher();
+        launcher.recent_path = None;
+        let report = launcher.import_project(&legacy, &out).unwrap();
+        assert!(report.slides >= 1);
+        assert!(out.join("project.toml").is_file());
+        assert!(launcher.inner.is_some());
+        assert_eq!(
+            launcher.inner.as_ref().unwrap().project.config.project.name,
+            "Legacy Demo"
+        );
     }
 }
