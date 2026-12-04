@@ -2,18 +2,6 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
-## [Unreleased]
-
-### Changed
-
-- CI now runs a Linux job on `ubuntu-latest` with Rune's documented Vulkan/windowing packages, including fmt, clippy, workspace tests, doctor, and a sample render/check/validate on lavapipe.
-- CI now runs a Windows job on `windows-latest` (WARP) with fmt, `cargo check`, clippy, and the workspace test suite.
-
-### Fixed
-
-- The feature-graphic caption box has headroom for script fallback fonts with taller line metrics, so the Hindi sample no longer warns or fails strict validation on Linux. `TEMPLATE_VERSION` is now 3.
-- TOML/JSON error sources are boxed, keeping `storegen_core::Error` compact (56 bytes on macOS) so clippy's `result_large_err` also passes on Windows.
-
 ## [0.9.0] — 2026-12-04
 
 Project library.
@@ -28,7 +16,15 @@ Project library.
 
 ### Changed
 
+- CI now runs a Linux job on `ubuntu-latest` with Rune's documented Vulkan/windowing packages, including fmt, clippy, workspace tests, doctor, and a sample render/check/validate on lavapipe.
+- CI now runs a Windows job on `windows-latest` (WARP) with fmt, `cargo check`, clippy, and the workspace test suite.
+- The macOS CI job is pinned to `macos-15`.
 - Workspace version is `0.9.0`.
+
+### Fixed
+
+- The feature-graphic caption box has headroom for script fallback fonts with taller line metrics, so the Hindi sample no longer warns or fails strict validation on Linux. `TEMPLATE_VERSION` is now 3.
+- TOML/JSON error sources are boxed, keeping `storegen_core::Error` compact (56 bytes on macOS) so clippy's `result_large_err` also passes on Windows.
 
 ### Known limitations
 
