@@ -2,6 +2,28 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.6.0] — 2026-12-04
+
+Recent-project launcher.
+
+### Added
+
+- `storegen edit` no longer requires `--project`; it opens the current deck or a recent-project launcher.
+- Project discovery checks the current directory and `./store-assets`.
+- The launcher lists recent decks with name and path, plus the current folder when it holds a project.
+- **All projects** in the deck sidebar returns to the launcher.
+- Recent projects persist per user in the platform config directory (`STOREGEN_CONFIG_DIR` overrides it), de-duplicate by canonical path, cap at 12, and prune missing folders.
+- `storegen-core` gains `recent` with load/save, remember, and prune tests.
+
+### Changed
+
+- Workspace version is `0.6.0`.
+
+### Known limitations
+
+- The launcher has no native file picker yet; open a new deck once with `--project` to remember it.
+- Promo frames, optional store upload, and cross-platform CI hardening remain future work.
+
 ## [0.5.0] — 2026-12-04
 
 Editor polish.
@@ -158,6 +180,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.6.0]: https://github.com/awbuilds/storegen
 [0.5.0]: https://github.com/awbuilds/storegen
 [0.4.0]: https://github.com/awbuilds/storegen
 [0.3.0]: https://github.com/awbuilds/storegen
