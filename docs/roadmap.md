@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.7.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.8.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -73,6 +73,13 @@ Storegen is deliberately small at 0.7.0. The goal is one trustworthy renderer, o
 - Creating a project scaffolds the demo deck and opens it immediately.
 - The screenshot inspector has **Replace…**, backed by the native image picker, in addition to Reveal and Clear.
 - Version 0.7.0; no tag or release.
+
+## v0.8.0 — import in Studio (shipped)
+
+- **Import deck…** in the launcher picks a legacy `app-store-screenshots.json`, then an output folder.
+- The importer copies screenshots, preserves copy, reports unmapped fields, and opens the migrated deck.
+- The launcher row now holds New project, Import deck, and Open folder.
+- Version 0.8.0; no tag or release.
 
 Next: optional Play upload, promo frames, and cross-platform CI hardening.
 

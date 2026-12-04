@@ -2,6 +2,25 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.8.0] — 2026-12-04
+
+Import in Studio.
+
+### Added
+
+- **Import deck…** in the launcher: pick a legacy `app-store-screenshots.json`, choose an output folder, and the migrated deck opens automatically.
+- The import status reports slide count, unmapped fields, and warnings.
+- The app now depends on `storegen-import`.
+
+### Changed
+
+- Workspace version is `0.8.0`.
+
+### Known limitations
+
+- Import writes into the chosen folder; it refuses to overwrite an existing `project.toml`.
+- Promo frames, optional store upload, and cross-platform CI hardening remain future work.
+
 ## [0.7.0] — 2026-12-04
 
 Create and pick.
@@ -199,6 +218,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.8.0]: https://github.com/awbuilds/storegen
 [0.7.0]: https://github.com/awbuilds/storegen
 [0.6.0]: https://github.com/awbuilds/storegen
 [0.5.0]: https://github.com/awbuilds/storegen
