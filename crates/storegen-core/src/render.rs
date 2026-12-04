@@ -28,6 +28,8 @@ pub struct RenderOptions {
     pub output_root: PathBuf,
     /// Update the incremental cache after a successful render.
     pub update_cache: bool,
+    /// Merge rendered entries into the existing manifest instead of replacing it.
+    pub merge_manifest: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -79,6 +81,11 @@ pub fn render_all(
     let mut cache = load_cache(&cache_path);
     let mut manifest = Manifest::new(&project.config.project.name);
     manifest.presets_version = project.presets.version.clone();
+    if options.merge_manifest
+        && let Some(existing) = Manifest::load(&options.output_root.join("manifest.json"))?
+    {
+        manifest.outputs = existing.outputs;
+    }
     let mut summary = RenderSummary::default();
     for job in jobs {
         let output_path = safe_join(&options.output_root, &job.output)?;
@@ -182,6 +189,13 @@ pub fn render_all(
         summary.warnings.extend(outcome.warnings);
         summary.rendered += 1;
     }
+    // A merged render may have touched only a subset of paths. Keep the latest
+    // entry for each path and preserve every other committed output.
+    let mut by_path = BTreeMap::new();
+    for output in manifest.outputs {
+        by_path.insert(output.path.clone(), output);
+    }
+    manifest.outputs = by_path.into_values().collect();
     manifest.outputs.sort_by(|a, b| a.path.cmp(&b.path));
     manifest.save(&options.output_root.join("manifest.json"))?;
     if options.update_cache {

@@ -2,6 +2,33 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.3.0] — 2026-12-04
+
+Editor loop completion.
+
+### Added
+
+- Isolated and connected canvas modes, with a horizontally scrollable neighbor strip.
+- Last-render comparison in split view, loaded from the committed output for the selected slide.
+- Persistent per-slide render queue in `.storegen-cache/editor-queue.json`, with manifest merging, retry, clear-finished, and running status.
+- Clickable validation panel populated from `validate --json`; issues carry their slide id.
+- Screenshot drops scoped to the current locale or all locales.
+- Cmd/Ctrl+S, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, and Cmd/Ctrl+R.
+- `render --merge-manifest` for queue-safe partial renders.
+- `Issue.slide` in validation JSON and more resilient one-object JSON errors.
+
+### Changed
+
+- Workspace version is `0.3.0`.
+- Editor preview is sized to fit side-by-side comparison at the default window size.
+- Validation, doctor, and render-check errors no longer print a second JSON object after a JSON result.
+
+### Known limitations
+
+- Connected mode is a neighbor strip, not a true shared infinite canvas.
+- Per-locale drop requires a `{locale}` screenshot path; fixed-path slides use all-locales mode.
+- adb capture, store upload, promo frames, multi-app library, and cross-platform CI hardening remain future work.
+
 ## [0.2.0] — 2026-12-04
 
 Editor drop and safe-area release.
@@ -83,6 +110,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.3.0]: https://github.com/awbuilds/storegen
 [0.2.0]: https://github.com/awbuilds/storegen
 [0.1.0]: https://github.com/awbuilds/storegen
 [0.0.1]: https://github.com/awbuilds/storegen

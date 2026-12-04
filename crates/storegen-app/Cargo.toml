@@ -13,6 +13,9 @@ authors.workspace = true
 storegen-core.workspace = true
 storegen-templates.workspace = true
 rune.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.2.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.3.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -30,7 +30,17 @@ Storegen is deliberately small at 0.2.0. The goal is one trustworthy renderer, o
 - Toggleable safe-area overlay on the live canvas.
 - Editor screenshot updated.
 
-Deferred to a later editor pass: connected/isolated canvas, before/after diff, and a persistent render queue.
+## v0.3.0 — editor loop complete (shipped)
+
+- Isolated and connected canvas modes.
+- Last-render comparison in split view.
+- Persistent per-slide render queue with manifest merging, retry, and clear-finished.
+- Clickable validation panel that selects the relevant slide.
+- Screenshot drops scoped to this locale or all locales.
+- Cmd/Ctrl+S, Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, and Cmd/Ctrl+R.
+- Version 0.3.0; no tag or release.
+
+Next: adb capture, optional Play upload, promo frames, multi-app library, and cross-platform CI hardening.
 
 ## Later
 

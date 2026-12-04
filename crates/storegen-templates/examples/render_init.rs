@@ -23,6 +23,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             force: true,
             update_cache: true,
             output_root: project.output_root(),
+            merge_manifest: false,
         },
     )?;
     println!(

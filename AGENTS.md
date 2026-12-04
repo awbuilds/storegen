@@ -6,11 +6,11 @@ This file is the onboarding contract for any agent working in this repository. R
 
 - **What:** a native desktop/CLI tool that renders Google Play and App Store marketing assets (screenshots, feature graphics, icons) from one project config.
 - **Stack:** Rust 2024, [Rune](https://github.com/anomalyco/rune) for GPU UI/offscreen rendering, `image` for codecs, `serde`/`toml` for config, `blake3` for hashes, `clap` for the CLI.
-- **Version:** `0.2.0` across the workspace. Do **not** tag or create a GitHub Release unless the user explicitly asks.
+- **Version:** `0.3.0` across the workspace. Do **not** tag or create a GitHub Release unless the user explicitly asks.
 - **Public repo:** <https://github.com/awbuilds/storegen> (MIT).
 - **Website:** <https://awbuilds.github.io/storegen/> (GitHub Pages, static files in `website/`).
 - **Rune pin:** `c56b9816d8d158be506981168018cf5421a5a4db` (Rust `1.99.1`). Keep every `[patch.crates-io]` entry at the same revision.
-- **Status:** v0.2.0 ships the CLI/renderer, native Storegen Studio editor, screenshot drag-and-drop, and safe-area overlay. `storegen edit` opens the editor; `storegen preview` is a read-only viewer.
+- **Status:** v0.3.0 completes the editor loop: connected canvas, last-render compare, persistent render queue, validation panel, per-locale drops, and keyboard shortcuts. `storegen edit` opens the editor; `storegen preview` is a read-only viewer.
 
 ## Non-negotiable hard requirements
 
@@ -46,7 +46,7 @@ This repo is public. Never commit app screenshots, private copy, brand assets, c
 
 ### 4. Do not tag or release without an explicit request
 
-Version is `0.2.0`. Do not create a git tag, GitHub Release, Homebrew formula, or release workflow run unless asked. The presence of a changelog entry is not permission to release.
+Version is `0.3.0`. Do not create a git tag, GitHub Release, Homebrew formula, or release workflow run unless asked. The presence of a changelog entry is not permission to release.
 
 ### 5. Keep output deterministic
 
