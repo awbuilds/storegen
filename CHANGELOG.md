@@ -14,6 +14,27 @@ All notable changes to Storegen are documented here. The format follows [Keep a 
 - The feature-graphic caption box has headroom for script fallback fonts with taller line metrics, so the Hindi sample no longer warns or fails strict validation on Linux. `TEMPLATE_VERSION` is now 3.
 - TOML/JSON error sources are boxed, keeping `storegen_core::Error` compact (56 bytes on macOS) so clippy's `result_large_err` also passes on Windows.
 
+## [0.9.0] — 2026-12-04
+
+Project library.
+
+### Added
+
+- `storegen projects` lists recent decks with name, path, and last-opened time.
+- `storegen projects --forget <path>` removes one deck.
+- `storegen projects --clear` removes every recent deck.
+- All three forms support `--json`.
+- `RecentProjects::forget` and `clear` with unit tests.
+
+### Changed
+
+- Workspace version is `0.9.0`.
+
+### Known limitations
+
+- The library is a recent-project list, not a folder scanner.
+- Promo frames, optional store upload, and signed binaries remain future work.
+
 ## [0.8.0] — 2026-12-04
 
 Import in Studio.
@@ -230,6 +251,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.9.0]: https://github.com/awbuilds/storegen
 [0.8.0]: https://github.com/awbuilds/storegen
 [0.7.0]: https://github.com/awbuilds/storegen
 [0.6.0]: https://github.com/awbuilds/storegen
