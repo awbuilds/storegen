@@ -8,6 +8,10 @@ All notable changes to Storegen are documented here. The format follows [Keep a 
 
 - CI now runs a Linux job on `ubuntu-latest` with Rune's documented Vulkan/windowing packages, including fmt, clippy, workspace tests, doctor, and a sample render/check/validate on lavapipe.
 
+### Fixed
+
+- The feature-graphic caption box has headroom for script fallback fonts with taller line metrics, so the Hindi sample no longer warns or fails strict validation on Linux. `TEMPLATE_VERSION` is now 3.
+
 ## [0.8.0] — 2026-12-04
 
 Import in Studio.

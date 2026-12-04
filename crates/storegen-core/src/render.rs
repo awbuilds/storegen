@@ -16,7 +16,7 @@ use crate::project::Project;
 
 /// Version of the built-in template geometry. Bump when a template change should
 /// invalidate every cached asset.
-pub const TEMPLATE_VERSION: u32 = 2;
+pub const TEMPLATE_VERSION: u32 = 3;
 
 pub trait Renderer {
     fn render(&mut self, project: &Project, job: &RenderJob) -> Result<RenderOutcome>;
