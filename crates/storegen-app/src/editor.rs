@@ -208,6 +208,10 @@ pub struct EditorState {
     recent_path: Option<PathBuf>,
     cwd_project: Option<PathBuf>,
     launcher_message: String,
+    new_project_open: bool,
+    new_project_name: TextEdit,
+    new_project_parent: Option<PathBuf>,
+    new_project_message: String,
 }
 
 impl EditorState {
@@ -226,6 +230,10 @@ impl EditorState {
             recent_path: None,
             cwd_project: None,
             launcher_message: String::new(),
+            new_project_open: false,
+            new_project_name: TextEdit::new(""),
+            new_project_parent: None,
+            new_project_message: String::new(),
         }
     }
 
@@ -250,6 +258,10 @@ impl EditorState {
             recent_path,
             cwd_project,
             launcher_message: String::new(),
+            new_project_open: false,
+            new_project_name: TextEdit::new(""),
+            new_project_parent: std::env::current_dir().ok(),
+            new_project_message: String::new(),
         }
     }
 
@@ -316,6 +328,10 @@ impl EditorState {
             recent_path,
             cwd_project: None,
             launcher_message: String::new(),
+            new_project_open: false,
+            new_project_name: TextEdit::new(""),
+            new_project_parent: None,
+            new_project_message: String::new(),
         };
         state.sync_from_selection();
         state.rebuild_preview();
@@ -339,6 +355,18 @@ impl EditorState {
         let mut state = Self::launcher();
         state.waker = waker;
         *self = state;
+    }
+
+    fn create_project(&mut self, name: &str, parent: &Path) -> Result<()> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(Error::Message("project name is required".to_string()));
+        }
+        let slug = storegen_core::fsutil::slug(name);
+        let root = parent.join(&slug);
+        let package = format!("dev.storegen.{slug}");
+        storegen_core::project::init(&root, name, &package, false)?;
+        self.open_project(&root)
     }
 
     fn persist_recent(&self) {
@@ -1813,6 +1841,7 @@ fn launcher_view(state: &EditorState) -> El {
         .child(
             row()
                 .w_full()
+                .gap(8.0)
                 .center_y()
                 .child(
                     text("Open a project")
@@ -1820,6 +1849,10 @@ fn launcher_view(state: &EditorState) -> El {
                         .color(TEXT)
                         .grow(1.0),
                 )
+                .child(action_tx("New project…", false, true, |s, _| {
+                    s.new_project_open = !s.new_project_open;
+                    s.new_project_message.clear();
+                }))
                 .child(
                     el().key("open-folder")
                         .h(32.0)
@@ -1865,6 +1898,9 @@ fn launcher_view(state: &EditorState) -> El {
         )
         .child(el().h(6.0))
         .child(projects);
+    if state.new_project_open {
+        card = card.child(new_project_form(state));
+    }
     if !state.launcher_message.is_empty() {
         card = card.child(
             text(state.launcher_message.clone())
@@ -1879,6 +1915,103 @@ fn launcher_view(state: &EditorState) -> El {
             .color(MUTED),
     );
     col().w_full().h_full().fill(BG).center().child(card)
+}
+
+fn new_project_form(state: &EditorState) -> El {
+    let parent = state
+        .new_project_parent
+        .as_ref()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| "Current folder".to_string());
+    let mut form = col()
+        .w_full()
+        .gap(8.0)
+        .padding(12.0)
+        .radius(10.0)
+        .fill(PANEL)
+        .border(1.0, LINE)
+        .child(field_label("PROJECT NAME"))
+        .child(
+            text_input(&state.new_project_name, TextStyle::new(12.0, 500.0))
+                .key("new-project-name")
+                .label("Project name")
+                .single_line()
+                .w_full()
+                .h(36.0)
+                .padding(9.0)
+                .radius(8.0)
+                .fill(PANEL_2)
+                .color(TEXT)
+                .on_edit(|s: &mut EditorState| &mut s.new_project_name),
+        )
+        .child(
+            row()
+                .gap(6.0)
+                .center_y()
+                .child(
+                    text(parent)
+                        .font(TextStyle::new(10.5, 450.0))
+                        .color(MUTED)
+                        .grow(1.0)
+                        .max_lines(1),
+                )
+                .child(action_tx("Choose folder…", false, true, |s, tx| {
+                    tx.open_folder(
+                        FileDialogOptions {
+                            title: "Choose a parent folder".to_string(),
+                            directory: s.new_project_parent.clone(),
+                            ..Default::default()
+                        },
+                        |s: &mut EditorState, result, _| match result {
+                            Ok(Some(path)) => s.new_project_parent = Some(path),
+                            Ok(None) => {}
+                            Err(error) => {
+                                s.new_project_message = format!("Folder picker failed: {error}");
+                            }
+                        },
+                    );
+                })),
+        )
+        .child(
+            row()
+                .gap(6.0)
+                .child(action(
+                    "Create project",
+                    true,
+                    !state.new_project_name.text.trim().is_empty(),
+                    |s| {
+                        let name = s.new_project_name.text.trim().to_string();
+                        let parent = s
+                            .new_project_parent
+                            .clone()
+                            .or_else(|| std::env::current_dir().ok());
+                        match parent {
+                            Some(parent) => {
+                                if let Err(error) = s.create_project(&name, &parent) {
+                                    s.new_project_message =
+                                        format!("Could not create project: {error}");
+                                }
+                            }
+                            None => {
+                                s.new_project_message = "Choose a parent folder".to_string();
+                            }
+                        }
+                    },
+                ))
+                .child(action("Cancel", false, true, |s| {
+                    s.new_project_open = false;
+                    s.new_project_message.clear();
+                })),
+        );
+    if !state.new_project_message.is_empty() {
+        form = form.child(
+            text(state.new_project_message.clone())
+                .font(TextStyle::new(10.5, 480.0))
+                .color(ERROR)
+                .max_lines(2),
+        );
+    }
+    form
 }
 
 fn project_row(
@@ -2606,6 +2739,24 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
                 .child(action("Reveal", false, can_reveal, |s| {
                     s.reveal_screenshot()
                 }))
+                .child(action_tx("Replace…", false, true, |_s, tx| {
+                    tx.open_file(
+                        FileDialogOptions {
+                            title: "Replace screenshot".to_string(),
+                            ..Default::default()
+                        }
+                        .filter("Images", &["png", "jpg", "jpeg"]),
+                        |s: &mut EditorState, result, _| match result {
+                            Ok(Some(path)) => s.handle_dropped_screenshot(&[path]),
+                            Ok(None) => {}
+                            Err(error) => {
+                                if let Some(inner) = &mut s.inner {
+                                    inner.status = format!("File picker failed: {error}");
+                                }
+                            }
+                        },
+                    );
+                }))
                 .child(action("Clear", false, has_screenshot, |s| {
                     s.clear_screenshot()
                 })),
@@ -2657,6 +2808,15 @@ fn action(
     enabled: bool,
     on: impl Fn(&mut EditorState) + 'static,
 ) -> El {
+    action_tx(label, primary, enabled, move |s, _| on(s))
+}
+
+fn action_tx(
+    label: &str,
+    primary: bool,
+    enabled: bool,
+    on: impl Fn(&mut EditorState, &mut Tx) + 'static,
+) -> El {
     let button = el()
         .key(format!("action-{label}"))
         .h(30.0)
@@ -2675,7 +2835,11 @@ fn action(
                 .font(TextStyle::new(11.0, 570.0))
                 .color(if primary { ACCENT } else { TEXT }),
         );
-    if enabled { button.on_press(on) } else { button }
+    if enabled {
+        button.on_press_tx(on)
+    } else {
+        button
+    }
 }
 
 fn section(label: &str) -> El {
@@ -2959,6 +3123,26 @@ mod tests {
         launcher.recent_path = None;
         let missing = dir.path().join("missing");
         assert!(launcher.open_project(&missing).is_err());
+        assert!(launcher.inner.is_none());
+    }
+    #[test]
+    fn launcher_creates_a_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut launcher = EditorState::launcher();
+        launcher.recent_path = None;
+        launcher.create_project("Brand New", dir.path()).unwrap();
+        assert!(dir.path().join("brand-new/project.toml").is_file());
+        let inner = launcher.inner.as_ref().unwrap();
+        assert_eq!(inner.project.config.project.name, "Brand New");
+        assert_eq!(launcher.recent.projects[0].name, "Brand New");
+    }
+
+    #[test]
+    fn creating_a_project_requires_a_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut launcher = EditorState::launcher();
+        launcher.recent_path = None;
+        assert!(launcher.create_project("   ", dir.path()).is_err());
         assert!(launcher.inner.is_none());
     }
 }

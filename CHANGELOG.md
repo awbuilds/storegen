@@ -2,6 +2,25 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.7.0] — 2026-12-04
+
+Create and pick.
+
+### Added
+
+- **New project…** in the launcher: name field, native parent-folder picker, and Create action. The new deck is scaffolded and opened immediately.
+- **Replace…** in the screenshot inspector opens the native image picker and applies the chosen PNG/JPEG to the selected slide.
+- The launcher action row now holds New project and Open folder.
+
+### Changed
+
+- Workspace version is `0.7.0`.
+
+### Known limitations
+
+- New projects use the generated package id `dev.storegen.<slug>`; edit `project.toml` to change it.
+- Promo frames, optional store upload, and cross-platform CI hardening remain future work.
+
 ## [0.6.0] — 2026-12-04
 
 Recent-project launcher.
@@ -180,6 +199,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.7.0]: https://github.com/awbuilds/storegen
 [0.6.0]: https://github.com/awbuilds/storegen
 [0.5.0]: https://github.com/awbuilds/storegen
 [0.4.0]: https://github.com/awbuilds/storegen
