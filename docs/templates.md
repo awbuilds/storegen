@@ -1,6 +1,6 @@
 # Templates
 
-Storegen 0.6.0 ships nine templates. A template is a composition of slots: background, device frame, screenshot, caption, badge, and decoration. The renderer draws one static frame offscreen with Rune.
+Storegen 0.7.0 ships nine templates. A template is a composition of slots: background, device frame, screenshot, caption, badge, and decoration. The renderer draws one static frame offscreen with Rune.
 
 | Template | Best for | Inputs |
 |---|---|---|

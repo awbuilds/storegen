@@ -12,7 +12,7 @@ body:
     attributes:
       label: Storegen version
       description: Output of `storegen --version`.
-      placeholder: storegen 0.6.0
+      placeholder: storegen 0.7.0
     validations:
       required: true
   - type: input

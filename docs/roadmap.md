@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.6.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.7.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -66,6 +66,13 @@ Storegen is deliberately small at 0.6.0. The goal is one trustworthy renderer, o
 - Recent decks are remembered per user, de-duplicated, capped at 12, and pruned when the folder disappears.
 - Project folders are discovered at the current directory or `./store-assets`.
 - Version 0.6.0; no tag or release.
+
+## v0.7.0 — create and pick (shipped)
+
+- The launcher has a **New project…** form with a name field, parent-folder picker, and Create action.
+- Creating a project scaffolds the demo deck and opens it immediately.
+- The screenshot inspector has **Replace…**, backed by the native image picker, in addition to Reveal and Clear.
+- Version 0.7.0; no tag or release.
 
 Next: optional Play upload, promo frames, and cross-platform CI hardening.
 

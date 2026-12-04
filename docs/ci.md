@@ -57,7 +57,7 @@ storegen validate --project store-assets --strict
 
 ## Secrets
 
-Do not put Play service-account JSON, App Store Connect keys, keystores, or signing passwords in the public Storegen repo. Storegen 0.6.0 does not upload to stores. Use `storegen capture --from shot.png` to feed pre-captured screenshots in CI; adb is only needed for interactive capture. Keep upload credentials in the app repository or your CI secret store.
+Do not put Play service-account JSON, App Store Connect keys, keystores, or signing passwords in the public Storegen repo. Storegen 0.7.0 does not upload to stores. Use `storegen capture --from shot.png` to feed pre-captured screenshots in CI; adb is only needed for interactive capture. Keep upload credentials in the app repository or your CI secret store.
 
 ## JSON output
 
