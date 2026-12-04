@@ -47,6 +47,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#features">Features</a>
         <a href="#gallery">Gallery</a>
+        <a href="#editor">Editor</a>
         <a href="#workflow">Workflow</a>
         <a href="#templates">Templates</a>
         <a href="./docs.html">Docs</a>
@@ -60,6 +61,7 @@
     <nav class="wrap nav-links" id="mobile-nav" aria-label="Mobile" hidden style="display:none">
       <a href="#features">Features</a>
       <a href="#gallery">Gallery</a>
+      <a href="#editor">Editor</a>
       <a href="#workflow">Workflow</a>
       <a href="./docs.html">Docs</a>
       <a href="https://github.com/awbuilds/storegen">GitHub</a>
@@ -70,12 +72,12 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow"><span class="dot"></span> v0.0.1 <span class="chip">MIT</span> Rust + Rune</p>
+          <p class="eyebrow"><span class="dot"></span> v0.1.0 <span class="chip">MIT</span> Rust + Rune</p>
           <h1>Store screenshots,<br /><span class="gradient">without the browser.</span></h1>
           <p class="lede">
             One native renderer for Google Play and the App Store. Describe your deck in TOML,
             drop in screenshots, and get deterministic PNG or JPEG assets — in a batch, in CI,
-            or from a native preview.
+            or from the native editor.
           </p>
           <div class="hero-actions">
             <a class="button primary" href="#quickstart">
@@ -187,6 +189,35 @@
       </div>
     </section>
 
+    <section class="section tight" id="editor">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Storegen Studio</p>
+            <h2>A native editor that uses the same renderer.</h2>
+          </div>
+          <p>Open the project, switch platform/device/locale, edit copy, try a template, and render — without leaving the deck.</p>
+        </div>
+        <div class="editor-showcase reveal">
+          <figure class="editor-shot">
+            <img src="./assets/gallery/editor.png" alt="Storegen Studio editor showing the deck sidebar, live slide canvas, and copy inspector." width="1568" height="1017" loading="lazy" />
+          </figure>
+          <div>
+            <ul class="editor-list">
+              <li><strong>Live canvas</strong><span>The exact CLI template views, rebuilt as you edit.</span></li>
+              <li><strong>Inspector</strong><span>Headline, subheadline, label, badge, template, background, light/dark.</span></li>
+              <li><strong>Deck control</strong><span>Reorder, duplicate, delete; autosave and undo/redo are built in.</span></li>
+              <li><strong>One render path</strong><span>Render and validate run the same CLI in the background.</span></li>
+            </ul>
+            <div class="install">
+              <span aria-hidden="true">$</span>
+              <code>storegen edit --project store-assets</code>
+              <button class="copy" data-copy="storegen edit --project store-assets">copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
     <span id="quickstart" aria-hidden="true"></span>
     <section class="section" id="workflow">
       <div class="wrap">
@@ -308,7 +339,7 @@ render --check passed: 24 committed asset(s) match.
           <a class="doc-link" href="./docs.html#import"><strong>Import</strong><span>Migrate legacy decks.</span></a>
           <a class="doc-link" href="./docs.html#ci"><strong>CI</strong><span>Render and check in Actions.</span></a>
           <a class="doc-link" href="./docs.html#determinism"><strong>Determinism</strong><span>Hashes, cache, platforms.</span></a>
-          <a class="doc-link" href="./docs.html#roadmap"><strong>Roadmap</strong><span>What ships after 0.0.1.</span></a>
+          <a class="doc-link" href="./docs.html#roadmap"><strong>Roadmap</strong><span>What ships after 0.1.0.</span></a>
           <a class="doc-link" href="https://github.com/awbuilds/storegen/blob/main/CONTRIBUTING.md"><strong>Contributing</strong><span>MIT, issues, pull requests.</span></a>
         </div>
       </div>
@@ -318,7 +349,7 @@ render --check passed: 24 committed asset(s) match.
       <div class="cta-final reveal">
         <p class="kicker">Start small</p>
         <h2>Render your next deck once. Then never open the browser editor again.</h2>
-        <p>Storegen 0.0.1 is the open-source CLI and renderer. The native editor follows in v0.1.0.</p>
+        <p>Storegen 0.1.0 is the open-source CLI, renderer, and native editor. Open Studio with <code>storegen edit</code>.</p>
         <a class="button primary" href="./docs.html#quickstart">Quick start</a>
         <a class="button" href="https://github.com/awbuilds/storegen">Star on GitHub</a>
       </div>
@@ -340,7 +371,7 @@ render --check passed: 24 committed asset(s) match.
           <a href="https://github.com/awbuilds/storegen/blob/main/LICENSE">MIT License</a>
         </div>
       </div>
-      <small>© 2026 awbuilds · Storegen v0.0.1 · Built with Rust and Rune · <a href="https://github.com/awbuilds/storegen/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></small>
+      <small>© 2026 awbuilds · Storegen v0.1.0 · Built with Rust and Rune · <a href="https://github.com/awbuilds/storegen/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></small>
     </div>
   </footer>
 

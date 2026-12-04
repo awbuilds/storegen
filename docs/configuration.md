@@ -108,7 +108,7 @@ A slide value can be a dotted key (`home.headline`) or a literal string (contain
 
 ## Fonts
 
-Storegen 0.0.1 renders with the Inter faces embedded in Rune, with the operating system's script fallback for languages Inter does not cover. Keep `font_display` and `font_body` set to `Inter`; custom brand font files are not supported yet and validation rejects them rather than silently ignoring the fields.
+Storegen 0.1.0 renders with the Inter faces embedded in Rune, with the operating system's script fallback for languages Inter does not cover. Keep `font_display` and `font_body` set to `Inter`; custom brand font files are not supported yet and validation rejects them rather than silently ignoring the fields.
 
 ## Validation rules of thumb
 

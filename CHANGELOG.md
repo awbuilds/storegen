@@ -2,6 +2,34 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.1.0] — 2026-12-04
+
+The native editor release.
+
+### Added
+
+- **Storegen Studio**, a native Rune editor available through `storegen edit`.
+- Deck sidebar with platform, device, locale selection and a live slide list.
+- Live template canvas using the exact CLI template views.
+- Inspector for headline, subheadline, label, badge, template, background, and light/dark theme.
+- Slide reorder, duplicate, and delete.
+- Autosave to `project.toml` and `copy/<locale>.toml` with atomic writes.
+- Undo and redo across copy and slide changes.
+- Background render-all and validate actions, with the CLI output shown in the editor status bar.
+- Refresh preview and open-output actions.
+- `--` Rune argument passthrough on `storegen edit` for headless snapshots and tooling.
+
+### Changed
+
+- Workspace version is `0.1.0`.
+- `storegen preview` remains the read-only single-slide viewer; the editor is the new default desktop workflow.
+
+### Known limitations
+
+- Drag-and-drop screenshot replacement is not in this release; the project file remains the source of truth for screenshot paths.
+- Capture from adb and store upload are still deferred.
+- Cross-platform GPU output may differ; macOS Apple silicon is the reference.
+
 ## [0.0.1] — 2026-12-04
 
 The first public MVP: a native CLI, renderer, validator, and open-source project skeleton.
@@ -34,4 +62,5 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.1.0]: https://github.com/awbuilds/storegen
 [0.0.1]: https://github.com/awbuilds/storegen

@@ -29,7 +29,7 @@ The importer prints an **Unmapped fields** section (and includes it in `--json`)
 - unknown top-level or slide fields;
 - legacy `themeId` and CSS-specific design hints;
 - transform properties such as rotation and z-index that Storegen layout does not represent;
-- `crossScreenMockupsByDevice` crops, which are not imported in 0.0.1;
+- `crossScreenMockupsByDevice` crops, which are not imported in this version;
 - screenshots that could not be found;
 - duplicate slide ids (renamed with a suffix and reported).
 

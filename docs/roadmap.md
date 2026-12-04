@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.0.1. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.1.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -13,15 +13,18 @@ Storegen is deliberately small at 0.0.1. The goal is one trustworthy renderer, o
 - Read-only native preview.
 - Synthetic sample app, static website, CI, OSS files.
 
-## v0.1.0 — native editor
+## v0.1.0 — native editor (shipped)
 
-- Deck list by platform/device/locale.
-- Live canvas with safe-area overlay and connected/isolated mode.
-- Inspector for template, copy, screenshot, background, frame, and theme.
-- Drag reorder, inline copy editing, screenshot drop.
-- Autosave to `project.toml` and copy files, undo/redo.
-- Render queue, validation panel, open output, before/after diff.
+- Deck list by platform/device/locale, with a live template canvas.
+- Inspector for headline, subheadline, label, badge, template, background, and light/dark theme.
+- Reorder, duplicate, and delete slides; inline copy editing.
+- Autosave to `project.toml` and copy files; undo/redo across copy and slide changes.
+- Background render-all and validate actions with their CLI output in the status bar.
+- Refresh preview and open-output actions.
+- Headless editor snapshots through `storegen edit -- --snap out.png`.
 - No change to the CLI config format.
+
+Deferred to a later editor pass: screenshot drag-and-drop replacement, safe-area and connected/isolated overlays, before/after diff, and a persistent render queue.
 
 ## Later
 
