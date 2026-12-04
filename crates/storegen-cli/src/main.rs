@@ -168,8 +168,9 @@ struct ValidateArgs {
 
 #[derive(Args, Debug)]
 struct EditArgs {
-    #[arg(long, default_value = ".")]
-    project: PathBuf,
+    /// Project directory or project.toml path. Omit to use the current folder or recent projects.
+    #[arg(long)]
+    project: Option<PathBuf>,
     /// Arguments passed through to Rune (for example: -- --snap out.png).
     #[arg(last = true)]
     rune_args: Vec<String>,
@@ -284,7 +285,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Render(args) => run_render(args, cli.json),
         Command::Validate(args) => run_validate(args, cli.json),
         Command::Edit(args) => {
-            storegen_app::run_editor(&args.project, &args.rune_args)?;
+            storegen_app::run_editor(args.project.as_deref(), &args.rune_args)?;
             if cli.json {
                 println!("{}", json!({"ok": true, "editor": true}));
             }

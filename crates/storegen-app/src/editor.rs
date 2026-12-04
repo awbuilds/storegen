@@ -21,6 +21,7 @@ use storegen_core::error::{Error, Result};
 use storegen_core::locale::Locale;
 use storegen_core::model::{AssetKind, Platform, RenderJob, TemplateKind};
 use storegen_core::project::Project;
+use storegen_core::recent::{self, RecentProjects};
 
 use storegen_templates::templates;
 
@@ -203,6 +204,10 @@ pub struct EditorState {
     waker: Option<Waker>,
     drag_origin: Option<usize>,
     drag_target: Option<usize>,
+    recent: RecentProjects,
+    recent_path: Option<PathBuf>,
+    cwd_project: Option<PathBuf>,
+    launcher_message: String,
 }
 
 impl EditorState {
@@ -217,11 +222,53 @@ impl EditorState {
             waker: None,
             drag_origin: None,
             drag_target: None,
+            recent: RecentProjects::default(),
+            recent_path: None,
+            cwd_project: None,
+            launcher_message: String::new(),
+        }
+    }
+
+    fn launcher() -> Self {
+        let recent_path = recent::default_path();
+        let recent = recent_path
+            .as_deref()
+            .map(RecentProjects::load)
+            .unwrap_or_default();
+        let cwd_project = discover_cwd_project();
+        Self {
+            inner: None,
+            fields: Fields::default(),
+            queue: Arc::new(Mutex::new(QueueState::default())),
+            queue_file: PathBuf::new(),
+            validation: Arc::new(Mutex::new(Vec::new())),
+            last_generation: 0,
+            waker: None,
+            drag_origin: None,
+            drag_target: None,
+            recent,
+            recent_path,
+            cwd_project,
+            launcher_message: String::new(),
         }
     }
 
     fn load(path: &Path) -> Result<Self> {
         let project = Project::load(path)?;
+        let recent_path = recent::default_path();
+        let recent = recent_path
+            .as_deref()
+            .map(RecentProjects::load)
+            .unwrap_or_default();
+        Self::from_project(project, recent, recent_path)
+    }
+
+    fn from_project(
+        project: Project,
+        mut recent: RecentProjects,
+        recent_path: Option<PathBuf>,
+    ) -> Result<Self> {
+        recent.remember(&project.root, &project.config.project.name);
         let (platform, device, locale) = first_selection(&project)?;
         let mut inner = EditorInner {
             project,
@@ -265,10 +312,40 @@ impl EditorState {
             waker: None,
             drag_origin: None,
             drag_target: None,
+            recent,
+            recent_path,
+            cwd_project: None,
+            launcher_message: String::new(),
         };
         state.sync_from_selection();
         state.rebuild_preview();
         Ok(state)
+    }
+
+    fn open_project(&mut self, path: &Path) -> Result<()> {
+        let project = Project::load(path)?;
+        let waker = self.waker.take();
+        let mut state = Self::from_project(project, self.recent.clone(), self.recent_path.clone())?;
+        state.waker = waker;
+        *self = state;
+        self.persist_recent();
+        Ok(())
+    }
+
+    fn show_launcher(&mut self) {
+        self.apply_field_edits(0.0);
+        self.save_now();
+        let waker = self.waker.take();
+        let mut state = Self::launcher();
+        state.waker = waker;
+        *self = state;
+    }
+
+    fn persist_recent(&self) {
+        if let Some(path) = &self.recent_path {
+            // A read-only or missing config directory must not block opening a project.
+            let _ = self.recent.save(path);
+        }
     }
 
     fn current_slide_index(&self) -> Option<usize> {
@@ -1305,6 +1382,18 @@ enum Field {
     Badge,
 }
 
+fn discover_cwd_project() -> Option<PathBuf> {
+    let cwd = std::env::current_dir().ok()?;
+    if cwd.join("project.toml").is_file() {
+        return Some(cwd);
+    }
+    let nested = cwd.join("store-assets");
+    if nested.join("project.toml").is_file() {
+        return Some(nested);
+    }
+    None
+}
+
 fn first_selection(project: &Project) -> Result<(Platform, String, Locale)> {
     let platforms = project.config.enabled_platforms();
     let (platform, config) = platforms
@@ -1667,13 +1756,119 @@ fn poll(state: &mut EditorState, now: f64, _: &mut Tx) -> bool {
     changed
 }
 
+fn launcher_view(state: &EditorState) -> El {
+    let mut projects = col().w_full().gap(6.0);
+    if let Some(cwd) = &state.cwd_project {
+        let path = cwd.clone();
+        projects = projects.child(project_row(
+            "recent-current".to_string(),
+            "Open current folder",
+            &cwd.display().to_string(),
+            move |s| {
+                if let Err(error) = s.open_project(&path) {
+                    s.launcher_message = format!("Could not open {}: {error}", path.display());
+                }
+            },
+        ));
+    }
+    for (index, entry) in state.recent.projects.iter().enumerate() {
+        let path = entry.path.clone();
+        projects = projects.child(project_row(
+            format!("recent-{index}"),
+            &entry.name,
+            &entry.path.display().to_string(),
+            move |s| {
+                if let Err(error) = s.open_project(&path) {
+                    s.launcher_message = format!("Could not open {}: {error}", path.display());
+                }
+            },
+        ));
+    }
+    if state.cwd_project.is_none() && state.recent.projects.is_empty() {
+        projects = projects.child(
+            text("No recent projects yet.")
+                .font(TextStyle::new(12.0, 450.0))
+                .color(MUTED),
+        );
+    }
+
+    let mut card = col()
+        .w(720.0)
+        .gap(10.0)
+        .child(
+            row()
+                .gap(8.0)
+                .center_y()
+                .child(
+                    text("storegen")
+                        .font(TextStyle::new(26.0, 750.0))
+                        .color(TEXT),
+                )
+                .child(
+                    text("studio")
+                        .font(TextStyle::new(13.0, 600.0))
+                        .color(ACCENT),
+                ),
+        )
+        .child(
+            text("Open a project")
+                .font(TextStyle::new(20.0, 650.0))
+                .color(TEXT),
+        )
+        .child(
+            text("Recent decks are remembered per user. Pass --project to open any store-assets folder.")
+                .font(TextStyle::new(12.0, 480.0))
+                .color(MUTED),
+        )
+        .child(el().h(6.0))
+        .child(projects);
+    if !state.launcher_message.is_empty() {
+        card = card.child(
+            text(state.launcher_message.clone())
+                .font(TextStyle::new(11.0, 500.0))
+                .color(ERROR)
+                .max_lines(3),
+        );
+    }
+    card = card.child(
+        text("Start a deck with storegen init \"My App\", then storegen edit --project store-assets.")
+            .font(TextStyle::new(10.5, 460.0))
+            .color(MUTED),
+    );
+    col().w_full().h_full().fill(BG).center().child(card)
+}
+
+fn project_row(
+    key: String,
+    title: &str,
+    subtitle: &str,
+    open: impl Fn(&mut EditorState) + 'static,
+) -> El {
+    col()
+        .key(key)
+        .w_full()
+        .padding(12.0)
+        .gap(2.0)
+        .radius(10.0)
+        .fill(PANEL)
+        .border(1.0, LINE)
+        .on_press(open)
+        .child(
+            text(title.to_string())
+                .font(TextStyle::new(13.0, 600.0))
+                .color(TEXT),
+        )
+        .child(
+            text(subtitle.to_string())
+                .font(TextStyle::new(10.5, 450.0))
+                .color(MUTED)
+                .max_lines(1),
+        )
+}
+
 fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
     let Some(inner) = &state.inner else {
-        return el().w_full().h_full().fill(BG).center().child(
-            text("Storegen Studio could not open a project.")
-                .font(TextStyle::new(18.0, 600.0))
-                .color(TEXT),
-        );
+        return launcher_view(state);
     };
 
     let running = state
@@ -1872,6 +2067,7 @@ fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
         .child(device_row)
         .child(el().h(1.0).w_full().fill(LINE))
         .child(list)
+        .child(action("All projects", false, true, |s| s.show_launcher()))
 }
 
 fn canvas(state: &EditorState, inner: &EditorInner) -> El {
@@ -2452,8 +2648,14 @@ fn field_label(label: &str) -> El {
 }
 
 /// Open the native editor for `project_path`.
-pub fn run_editor(project_path: &Path, rune_args: &[String]) -> Result<()> {
-    let state = EditorState::load(project_path)?;
+pub fn run_editor(project_path: Option<&Path>, rune_args: &[String]) -> Result<()> {
+    let state = match project_path {
+        Some(path) => EditorState::load(path)?,
+        None => match discover_cwd_project() {
+            Some(path) => EditorState::load(&path)?,
+            None => EditorState::launcher(),
+        },
+    };
     let spec = AppSpec::<EditorState> {
         min_size: Some((1280.0, 760.0)),
         setup: Some(setup),
@@ -2474,6 +2676,7 @@ pub fn run_editor(project_path: &Path, rune_args: &[String]) -> Result<()> {
         ],
         ..AppSpec::new("Storegen Studio", (1280.0, 820.0), EditorState::empty, view)
     };
+    state.persist_recent();
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         App::new(spec)
             .args(rune_args.iter().cloned())
@@ -2685,5 +2888,34 @@ mod tests {
             state.inner.as_ref().unwrap().project.config.slides[0].screenshot,
             original
         );
+    }
+    #[test]
+    fn launcher_opens_a_project_and_remembers_it() {
+        let (_dir, state) = fixture();
+        let root = state
+            .inner
+            .as_ref()
+            .unwrap()
+            .project
+            .root
+            .canonicalize()
+            .unwrap();
+        let mut launcher = EditorState::launcher();
+        launcher.recent_path = None;
+        assert!(launcher.inner.is_none());
+        launcher.open_project(&root).unwrap();
+        assert!(launcher.inner.is_some());
+        assert!(launcher.inner.as_ref().unwrap().preview.is_some());
+        assert_eq!(launcher.recent.projects[0].path, root);
+    }
+
+    #[test]
+    fn opening_a_missing_project_keeps_the_launcher() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut launcher = EditorState::launcher();
+        launcher.recent_path = None;
+        let missing = dir.path().join("missing");
+        assert!(launcher.open_project(&missing).is_err());
+        assert!(launcher.inner.is_none());
     }
 }
