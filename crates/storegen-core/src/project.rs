@@ -369,13 +369,25 @@ impl Project {
             .root
             .canonicalize()
             .unwrap_or_else(|_| self.root.clone());
-        let canonical = joined.canonicalize().unwrap_or_else(|_| joined.clone());
-        if !canonical.starts_with(&canonical_root) {
-            return Err(Error::Config(format!(
-                "asset path {} escapes the project root {}",
-                path.display(),
-                self.root.display()
-            )));
+        // The target may not exist yet (a new screenshot), so verify the nearest
+        // existing ancestor. Walking up avoids treating a symlinked temp root as
+        // an escape: the ancestor canonicalizes to the real root.
+        let mut check = joined.clone();
+        loop {
+            if let Ok(canonical) = check.canonicalize() {
+                if !canonical.starts_with(&canonical_root) {
+                    return Err(Error::Config(format!(
+                        "asset path {} escapes the project root {}",
+                        path.display(),
+                        self.root.display()
+                    )));
+                }
+                break;
+            }
+            match check.parent() {
+                Some(parent) if parent != check => check = parent.to_path_buf(),
+                _ => break,
+            }
         }
         Ok(joined)
     }

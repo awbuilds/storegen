@@ -57,6 +57,9 @@ pub enum Error {
     #[error("render failed: {0}")]
     Render(String),
 
+    #[error("capture failed: {0}")]
+    Capture(String),
+
     #[error("store preset {preset} failed validation: {message}")]
     Preset { preset: String, message: String },
 
