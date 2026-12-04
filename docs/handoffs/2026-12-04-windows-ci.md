@@ -18,9 +18,9 @@
 
 ## Current state
 
-- Main: `60cb79c` (PR #22 merged).
-- Version at merge: `0.8.0`; the next PR bumps to 0.9.0 for the project library.
-- No tag or GitHub Release.
+- Main after v0.9.0: `a6adb98` (PRs #22 and #23 merged).
+- Version: `0.9.0`; no tag or GitHub Release.
+- Windows, Linux, and macOS CI are green on main.
 
 ## Known gaps
 
