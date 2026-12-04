@@ -41,7 +41,7 @@ store-assets/
 └── out/
 ```
 
-The placeholder screenshots are synthetic and owned by this project. Replace them with real captures before shipping. The generated `project.toml` is a working three-slide deck.
+The placeholder screenshots are synthetic and owned by this project. Replace them with real captures before shipping. The generated `project.toml` is a working three-slide deck. You can also create or import a deck from the Storegen Studio launcher.
 
 ## Add a locale
 

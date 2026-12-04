@@ -85,10 +85,9 @@ Next: optional Play upload, promo frames, and cross-platform CI hardening.
 
 ## Later
 
-- `adb` capture from a connected emulator/device.
 - Optional Play Developer API upload (credentials stay in the app repo/CI secrets).
 - Promo frame/video export.
-- Multi-app recent-project library.
+- A full project library beyond the recent-project launcher.
 - Signed release binaries and a Homebrew tap, only when the project is ready to support them.
 
 ## Explicit non-goals
