@@ -94,7 +94,7 @@ Storegen is deliberately small at 0.9.0. The goal is one trustworthy renderer, o
 - Runs fmt, clippy, the full test suite, doctor, and a sample render/check/validate on lavapipe.
 - Fixed the feature-graphic caption headroom for script fallback fonts; `TEMPLATE_VERSION` is 3.
 
-Next: optional Play upload, promo frames, and a Windows CI job.
+Next: optional Play upload, promo frames, and signed binaries.
 
 ## Later
 
