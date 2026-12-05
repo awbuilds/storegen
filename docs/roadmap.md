@@ -1,6 +1,6 @@
 # Roadmap
 
-Storegen is deliberately small at 0.10.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
+Storegen is deliberately small at 0.11.0. The goal is one trustworthy renderer, one config, one validation path — not a design suite.
 
 ## v0.0.1 — shipped
 
@@ -100,6 +100,13 @@ Storegen is deliberately small at 0.10.0. The goal is one trustworthy renderer, 
 - Promo frames use the feature-graphic composition and a dedicated preset (`promo-android-1920x1080`, `promo-ios-1920x1080`).
 - Output lives under `out/promo/` with its own `manifest.json`; `--check` verifies same-runner determinism.
 - Version 0.10.0; no tag or release.
+
+## v0.11.0 — terracotta studio (shipped)
+
+- Storegen Studio, the project library, and Render All share one terracotta-and-cream design system.
+- Bundled Newsreader and DM Sans, paper surfaces, clay hairlines, and the 250/320 desktop workspace.
+- Render All confirmation with output path, render options, and working open/validate follow-ups.
+- Version 0.11.0; no tag or release.
 
 Next: optional Play upload and signed binaries.
 

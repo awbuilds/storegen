@@ -13,12 +13,12 @@ fn storegen() -> Command {
 }
 
 #[test]
-fn version_is_zero_ten_zero() {
+fn version_is_zero_eleven_zero() {
     storegen()
         .arg("--version")
         .assert()
         .success()
-        .stdout(predicate::str::contains("0.10.0"));
+        .stdout(predicate::str::contains("0.11.0"));
 }
 
 #[test]
