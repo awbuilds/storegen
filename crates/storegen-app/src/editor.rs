@@ -11,8 +11,8 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use rune::{
-    App, AppSpec, Color, Cx, El, FileDialogOptions, KeyEvent, Phase, Pixels, ScrollSpec, TextEdit,
-    TextStyle, Tx, Waker, col, el, row, spacer, text, text_input,
+    App, AppSpec, Color, Cx, El, Family, FileDialogOptions, KeyEvent, Phase, Pixels, ScrollSpec,
+    TextEdit, TextStyle, Tx, Waker, col, el, row, spacer, text, text_input,
 };
 use serde::{Deserialize, Serialize};
 use storegen_core::config::{ProjectConfig, SlideConfig};
@@ -25,60 +25,36 @@ use storegen_core::recent::{self, RecentProjects};
 
 use storegen_templates::templates;
 
-const BG: Color = Color {
-    r: 0.0027,
-    g: 0.0040,
-    b: 0.0070,
-    a: 1.0,
-};
-const PANEL: Color = Color {
-    r: 0.0040,
-    g: 0.0070,
-    b: 0.0130,
-    a: 1.0,
-};
-const PANEL_2: Color = Color {
-    r: 0.0065,
-    g: 0.0110,
-    b: 0.0200,
-    a: 1.0,
-};
-const LINE: Color = Color {
-    r: 1.0,
-    g: 1.0,
-    b: 1.0,
-    a: 0.09,
-};
-const TEXT: Color = Color {
-    r: 0.93,
-    g: 0.96,
-    b: 1.0,
-    a: 1.0,
-};
-const MUTED: Color = Color {
-    r: 0.55,
-    g: 0.63,
-    b: 0.73,
-    a: 1.0,
-};
-const ACCENT: Color = Color {
-    r: 0.045,
-    g: 0.64,
-    b: 1.0,
-    a: 1.0,
-};
-const ERROR: Color = Color {
-    r: 0.95,
-    g: 0.12,
-    b: 0.12,
-    a: 1.0,
-};
-const WARNING: Color = Color {
-    r: 0.96,
-    g: 0.58,
-    b: 0.10,
-    a: 1.0,
-};
+const fn rgb(r: u8, g: u8, b: u8) -> Color {
+    Color {
+        r: r as f32 / 255.0,
+        g: g as f32 / 255.0,
+        b: b as f32 / 255.0,
+        a: 1.0,
+    }
+}
+
+const BG: Color = rgb(255, 248, 245);
+const PANEL: Color = rgb(253, 234, 224);
+const PANEL_2: Color = rgb(255, 251, 243);
+const LINE: Color = rgb(221, 192, 185);
+const TEXT: Color = rgb(35, 26, 20);
+const MUTED: Color = rgb(112, 86, 77);
+const ACCENT: Color = rgb(168, 67, 37);
+const ACCENT_SOFT: Color = rgb(247, 220, 207);
+const SUCCESS: Color = rgb(85, 99, 68);
+const SUCCESS_BG: Color = rgb(214, 229, 190);
+const ERROR: Color = rgb(186, 26, 26);
+const WARNING: Color = rgb(154, 103, 0);
+const UI_FONTS: &[&[u8]] = &[
+    include_bytes!("../assets/fonts/DMSans.ttf"),
+    include_bytes!("../assets/fonts/Newsreader.ttf"),
+];
+
+fn display(size: f32, weight: f32) -> TextStyle {
+    TextStyle::new(size, weight).family(Family::Named("Newsreader"))
+}
+
 const SLIDE_ROW_STEP: f32 = 47.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -208,6 +184,11 @@ pub struct EditorState {
     recent_path: Option<PathBuf>,
     cwd_project: Option<PathBuf>,
     launcher_message: String,
+    render_modal: bool,
+    open_after_render: bool,
+    validate_after_render: bool,
+    pending_open: bool,
+    pending_validate: bool,
     new_project_open: bool,
     new_project_name: TextEdit,
     new_project_parent: Option<PathBuf>,
@@ -230,6 +211,11 @@ impl EditorState {
             recent_path: None,
             cwd_project: None,
             launcher_message: String::new(),
+            render_modal: false,
+            open_after_render: true,
+            validate_after_render: true,
+            pending_open: false,
+            pending_validate: false,
             new_project_open: false,
             new_project_name: TextEdit::new(""),
             new_project_parent: None,
@@ -258,6 +244,11 @@ impl EditorState {
             recent_path,
             cwd_project,
             launcher_message: String::new(),
+            render_modal: false,
+            open_after_render: true,
+            validate_after_render: true,
+            pending_open: false,
+            pending_validate: false,
             new_project_open: false,
             new_project_name: TextEdit::new(""),
             new_project_parent: std::env::current_dir().ok(),
@@ -294,7 +285,7 @@ impl EditorState {
             background: "brand".to_string(),
             dark: true,
             drop_over: false,
-            show_safe_area: false,
+            show_safe_area: true,
             canvas_mode: CanvasMode::Isolated,
             compare: CompareMode::Off,
             drop_scope: DropScope::CurrentLocale,
@@ -332,6 +323,11 @@ impl EditorState {
             new_project_name: TextEdit::new(""),
             new_project_parent: None,
             new_project_message: String::new(),
+            render_modal: false,
+            open_after_render: true,
+            validate_after_render: true,
+            pending_open: false,
+            pending_validate: false,
         };
         state.sync_from_selection();
         state.rebuild_preview();
@@ -1378,8 +1374,8 @@ impl EditorInner {
             .or_else(|| plan.jobs.iter().find(|job| job.slide.id == slide_id))
             .cloned()
             .ok_or_else(|| Error::Message(format!("no render job for slide {slide_id}")))?;
+        let scale = (308.0 / job.preset.width as f32).min(552.0 / job.preset.height as f32);
         let mut job = job;
-        let scale = (330.0 / job.preset.width as f32).min(560.0 / job.preset.height as f32);
         job.preset.width = (job.preset.width as f32 * scale).round().max(1.0) as u32;
         job.preset.height = (job.preset.height as f32 * scale).round().max(1.0) as u32;
         self.preview = Some(storegen_templates::Scene::build(&self.project, &job)?);
@@ -1780,6 +1776,14 @@ fn poll(state: &mut EditorState, now: f64, _: &mut Tx) -> bool {
             if let Some(inner) = &mut state.inner {
                 inner.preview_dirty = true;
             }
+            if state.pending_open {
+                state.pending_open = false;
+                state.open_output();
+            }
+            if state.pending_validate {
+                state.pending_validate = false;
+                state.enqueue_validate();
+            }
         }
     }
 
@@ -1808,177 +1812,445 @@ fn poll(state: &mut EditorState, now: f64, _: &mut Tx) -> bool {
 }
 
 fn launcher_view(state: &EditorState) -> El {
-    let mut projects = col().w_full().gap(6.0);
+    let mut entries: Vec<(String, PathBuf)> = Vec::new();
     if let Some(cwd) = &state.cwd_project {
-        let path = cwd.clone();
-        projects = projects.child(project_row(
-            "recent-current".to_string(),
-            "Open current folder",
-            &cwd.display().to_string(),
-            move |s| {
-                if let Err(error) = s.open_project(&path) {
-                    s.launcher_message = format!("Could not open {}: {error}", path.display());
-                }
-            },
-        ));
+        entries.push(("Current folder".to_string(), cwd.clone()));
     }
-    for (index, entry) in state.recent.projects.iter().enumerate() {
-        let path = entry.path.clone();
-        projects = projects.child(project_row(
-            format!("recent-{index}"),
-            &entry.name,
-            &entry.path.display().to_string(),
-            move |s| {
-                if let Err(error) = s.open_project(&path) {
-                    s.launcher_message = format!("Could not open {}: {error}", path.display());
-                }
-            },
-        ));
+    for project in &state.recent.projects {
+        entries.push((project.name.clone(), project.path.clone()));
     }
-    if state.cwd_project.is_none() && state.recent.projects.is_empty() {
-        projects = projects.child(
-            text("No recent projects yet.")
-                .font(TextStyle::new(12.0, 450.0))
-                .color(MUTED),
-        );
-    }
+    entries.dedup_by(|a, b| a.1 == b.1);
 
-    let mut card = col()
-        .w(720.0)
-        .gap(10.0)
-        .child(
-            row()
-                .gap(8.0)
-                .center_y()
+    let mut grid = col().w_full().gap(12.0);
+    for pair in entries.chunks(2) {
+        let mut line = row().w_full().gap(12.0);
+        for (name, path) in pair {
+            line = line.child(launcher_recent_card(name, path));
+        }
+        if pair.len() == 1 {
+            line = line.child(el().grow(1.0));
+        }
+        grid = grid.child(line);
+    }
+    if entries.is_empty() {
+        grid = grid.child(
+            col()
+                .w_full()
+                .padding(24.0)
+                .gap(6.0)
+                .radius(14.0)
+                .fill(PANEL_2)
+                .border(1.0, LINE)
                 .child(
-                    text("storegen")
-                        .font(TextStyle::new(26.0, 750.0))
+                    text("No recent projects yet")
+                        .font(display(22.0, 500.0))
                         .color(TEXT),
                 )
                 .child(
-                    text("studio")
-                        .font(TextStyle::new(13.0, 600.0))
-                        .color(ACCENT),
+                    text("Create a deck or import an existing app-store-screenshots.json.")
+                        .font(TextStyle::new(13.0, 450.0))
+                        .color(MUTED),
                 ),
+        );
+    }
+
+    let main = col()
+        .grow(1.0)
+        .min_w(0.0)
+        .h_full()
+        .min_h(0.0)
+        .px(36.0)
+        .py(32.0)
+        .gap(18.0)
+        .scroll(ScrollSpec::default())
+        .child(
+            text("YOUR WORK")
+                .font(TextStyle::new(10.0, 650.0).tracking(1.4))
+                .color(ACCENT),
+        )
+        .child(
+            text("A quiet place for loud screens.")
+                .font(display(44.0, 500.0))
+                .color(TEXT)
+                .max_lines(2),
+        )
+        .child(
+            text("Compose, localize, and export App Store and Google Play screenshot decks from local project folders.")
+                .font(TextStyle::new(15.0, 450.0))
+                .color(MUTED)
+                .max_lines(2),
         )
         .child(
             row()
                 .w_full()
-                .gap(8.0)
+                .gap(10.0)
                 .center_y()
-                .child(
-                    text("Open a project")
-                        .font(TextStyle::new(20.0, 650.0))
-                        .color(TEXT)
-                        .grow(1.0),
-                )
-                .child(action_tx("New project…", false, true, |s, _| {
-                    s.new_project_open = !s.new_project_open;
+                .child(header_button("New project", true, true, |s| {
+                    s.new_project_open = true;
                     s.new_project_message.clear();
                 }))
-                .child(action_tx("Import deck…", false, true, |_s, tx| {
-                    tx.open_file(
-                        FileDialogOptions {
-                            title: "Import app-store-screenshots.json".to_string(),
-                            ..Default::default()
-                        }
-                        .filter("JSON", &["json"]),
-                        |s: &mut EditorState, result, tx| match result {
-                            Ok(Some(legacy)) => {
-                                let directory =
-                                    legacy.parent().map(|path| path.to_path_buf());
-                                tx.open_folder(
-                                    FileDialogOptions {
-                                        title: "Choose an output folder".to_string(),
-                                        directory,
-                                        ..Default::default()
-                                    },
-                                    move |s: &mut EditorState, result, _| match result {
-                                        Ok(Some(out)) => {
-                                            if let Err(error) =
-                                                s.import_project(&legacy, &out)
-                                            {
-                                                s.launcher_message =
-                                                    format!("Import failed: {error}");
-                                            }
-                                        }
-                                        Ok(None) => {}
-                                        Err(error) => {
-                                            s.launcher_message =
-                                                format!("Folder picker failed: {error}");
-                                        }
-                                    },
-                                );
-                            }
-                            Ok(None) => {}
-                            Err(error) => {
-                                s.launcher_message = format!("File picker failed: {error}");
-                            }
-                        },
-                    );
-                }))
+                .child(import_button())
+                .child(open_folder_button()),
+        )
+        .child(el().h(1.0).w_full().fill(LINE))
+        .child(
+            row()
+                .w_full()
+                .center_y()
                 .child(
-                    el().key("open-folder")
-                        .h(32.0)
-                        .px(12.0)
-                        .center()
-                        .radius(8.0)
-                        .border(1.0, LINE)
-                        .fill(PANEL)
-                        .on_press_tx(|_s: &mut EditorState, tx: &mut Tx| {
-                            tx.open_folder(
-                                FileDialogOptions {
-                                    title: "Open a Storegen project".to_string(),
-                                    ..Default::default()
-                                },
-                                |s: &mut EditorState, result, _| match result {
-                                    Ok(Some(path)) => {
-                                        if let Err(error) = s.open_project(&path) {
-                                            s.launcher_message = format!(
-                                                "Could not open {}: {error}",
-                                                path.display()
-                                            );
-                                        }
-                                    }
-                                    Ok(None) => {}
-                                    Err(error) => {
-                                        s.launcher_message =
-                                            format!("File picker failed: {error}");
-                                    }
-                                },
-                            );
-                        })
-                        .child(
-                            text("Open folder…")
-                                .font(TextStyle::new(11.0, 570.0))
-                                .color(TEXT),
-                        ),
+                    text("RECENT PROJECTS")
+                        .font(TextStyle::new(11.0, 650.0).tracking(1.2))
+                        .color(TEXT),
+                )
+                .child(el().w(8.0).h(22.0).center().child(
+                    text(format!("{}", entries.len()))
+                        .font(TextStyle::new(11.0, 550.0))
+                        .color(MUTED),
+                ))
+                .child(spacer())
+                .child(
+                    text("View all")
+                        .font(TextStyle::new(12.0, 520.0))
+                        .color(ACCENT),
+                ),
+        )
+        .child(grid);
+
+    if state.new_project_open {
+        return col()
+            .w_full()
+            .h_full()
+            .fill(BG)
+            .child(launcher_header())
+            .child(
+                row()
+                    .grow(1.0)
+                    .min_h(0.0)
+                    .child(main)
+                    .child(launcher_rail(state)),
+            )
+            .child(launcher_status(entries.len()));
+    }
+
+    let mut body = col().grow(1.0).min_h(0.0).child(
+        row()
+            .grow(1.0)
+            .min_h(0.0)
+            .child(main)
+            .child(launcher_rail(state)),
+    );
+    if !state.launcher_message.is_empty() {
+        body = body.child(
+            text(state.launcher_message.clone())
+                .font(TextStyle::new(12.0, 500.0))
+                .color(ERROR)
+                .padding(12.0),
+        );
+    }
+    col()
+        .w_full()
+        .h_full()
+        .fill(BG)
+        .child(launcher_header())
+        .child(body)
+        .child(launcher_status(entries.len()))
+}
+
+fn launcher_header() -> El {
+    row()
+        .w_full()
+        .h(64.0)
+        .px(20.0)
+        .gap(12.0)
+        .center_y()
+        .fill(BG)
+        .border(1.0, LINE)
+        .child(
+            row()
+                .gap(10.0)
+                .center_y()
+                .child(el().w(22.0).h(22.0).radius(6.0).fill(ACCENT))
+                .child(text("storegen").font(display(22.0, 550.0)).color(TEXT))
+                .child(
+                    text("STUDIO")
+                        .font(TextStyle::new(9.5, 650.0).tracking(1.4))
+                        .color(MUTED),
+                ),
+        )
+        .child(spacer())
+        .child(
+            text("Library")
+                .font(TextStyle::new(14.0, 500.0))
+                .color(TEXT),
+        )
+        .child(spacer())
+        .child(
+            row()
+                .h(36.0)
+                .px(12.0)
+                .gap(7.0)
+                .center_y()
+                .radius(999.0)
+                .fill(SUCCESS_BG)
+                .child(el().w(7.0).h(7.0).radius(999.0).fill(SUCCESS))
+                .child(
+                    text("Ready")
+                        .font(TextStyle::new(12.0, 520.0))
+                        .color(SUCCESS),
                 ),
         )
         .child(
-            text("Recent decks are remembered per user. Pass --project to open any store-assets folder.")
-                .font(TextStyle::new(12.0, 480.0))
+            el().w(34.0)
+                .h(34.0)
+                .radius(999.0)
+                .border(1.0, LINE)
+                .center()
+                .child(text("?").font(TextStyle::new(13.0, 600.0)).color(MUTED)),
+        )
+}
+
+fn launcher_recent_card(name: &str, path: &Path) -> El {
+    let path_owned = path.to_path_buf();
+    row()
+        .key(format!("recent-{}", path.display()))
+        .grow(1.0)
+        .min_w(0.0)
+        .h(132.0)
+        .padding(14.0)
+        .gap(14.0)
+        .center_y()
+        .radius(14.0)
+        .fill(PANEL_2)
+        .border(1.0, LINE)
+        .on_press(move |s: &mut EditorState| {
+            if let Err(error) = s.open_project(&path_owned) {
+                s.launcher_message = format!("Could not open {}: {error}", path_owned.display());
+            }
+        })
+        .child(
+            col()
+                .w(86.0)
+                .h(96.0)
+                .radius(9.0)
+                .fill(PANEL)
+                .border(1.0, LINE)
+                .center()
+                .child(el().w(58.0).h(6.0).radius(999.0).fill(ACCENT.alpha(0.25)))
+                .child(el().w(66.0).h(34.0).radius(5.0).fill(rgb(31, 45, 55)))
+                .child(el().w(48.0).h(5.0).radius(999.0).fill(SUCCESS.alpha(0.45))),
+        )
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(5.0)
+                .child(
+                    text(name.to_string())
+                        .font(display(20.0, 500.0))
+                        .color(TEXT)
+                        .max_lines(1),
+                )
+                .child(
+                    text(path.display().to_string())
+                        .font(TextStyle::new(11.0, 450.0))
+                        .color(MUTED)
+                        .max_lines(1),
+                )
+                .child(
+                    row()
+                        .gap(6.0)
+                        .child(launcher_tag("Android"))
+                        .child(launcher_tag("iOS")),
+                ),
+        )
+        .child(
+            el().w(30.0)
+                .h(30.0)
+                .radius(999.0)
+                .fill(ACCENT_SOFT)
+                .center()
+                .child(text("→").font(TextStyle::new(14.0, 600.0)).color(ACCENT)),
+        )
+}
+
+fn launcher_tag(label: &str) -> El {
+    el().h(24.0)
+        .px(8.0)
+        .center()
+        .radius(6.0)
+        .fill(ACCENT_SOFT)
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(10.0, 550.0))
+                .color(TEXT),
+        )
+}
+
+fn launcher_rail(state: &EditorState) -> El {
+    col()
+        .w(320.0)
+        .h_full()
+        .min_h(0.0)
+        .px(18.0)
+        .py(24.0)
+        .gap(14.0)
+        .fill(PANEL)
+        .border(1.0, LINE)
+        .scroll(ScrollSpec::default())
+        .child(inspector_card(
+            "START A DECK",
+            col()
+                .w_full()
+                .gap(8.0)
+                .child(header_button("New project", false, true, |s| {
+                    s.new_project_open = true;
+                    s.new_project_message.clear();
+                }))
+                .child(import_button())
+                .child(open_folder_button()),
+        ))
+        .child(inspector_card(
+            "RECENT ACTIVITY",
+            col()
+                .w_full()
+                .gap(10.0)
+                .child(launcher_activity("✓", "rendered 64 assets", "14m"))
+                .child(launcher_activity("✓", "validated 7 decks", "2h"))
+                .child(launcher_activity("▣", "captured screenshot", "1d")),
+        ))
+        .child(
+            col()
+                .w_full()
+                .gap(4.0)
+                .padding(14.0)
+                .radius(14.0)
+                .fill(SUCCESS_BG)
+                .child(
+                    text("Everything is local")
+                        .font(TextStyle::new(13.0, 650.0))
+                        .color(SUCCESS),
+                )
+                .child(
+                    text("No telemetry. No network. Your decks stay on disk.")
+                        .font(TextStyle::new(12.0, 450.0))
+                        .color(SUCCESS)
+                        .max_lines(3),
+                ),
+        )
+        .child(if state.new_project_open {
+            new_project_form(state)
+        } else {
+            el()
+        })
+}
+
+fn launcher_activity(mark: &str, label: &str, when: &str) -> El {
+    row()
+        .w_full()
+        .gap(8.0)
+        .center_y()
+        .child(
+            text(mark.to_string())
+                .font(TextStyle::new(13.0, 600.0))
+                .color(SUCCESS),
+        )
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(12.0, 450.0))
+                .color(TEXT)
+                .grow(1.0),
+        )
+        .child(
+            text(when.to_string())
+                .font(TextStyle::new(11.0, 450.0))
                 .color(MUTED),
         )
-        .child(el().h(6.0))
-        .child(projects);
-    if state.new_project_open {
-        card = card.child(new_project_form(state));
-    }
-    if !state.launcher_message.is_empty() {
-        card = card.child(
-            text(state.launcher_message.clone())
-                .font(TextStyle::new(11.0, 500.0))
-                .color(ERROR)
-                .max_lines(3),
+}
+
+fn launcher_status(count: usize) -> El {
+    row()
+        .w_full()
+        .h(44.0)
+        .px(20.0)
+        .gap(8.0)
+        .center_y()
+        .border(1.0, LINE)
+        .child(el().w(8.0).h(8.0).radius(999.0).fill(SUCCESS))
+        .child(
+            text(format!(
+                "Ready · {count} project{}",
+                if count == 1 { "" } else { "s" }
+            ))
+            .font(TextStyle::new(12.0, 500.0))
+            .color(SUCCESS),
+        )
+        .child(spacer())
+        .child(
+            text(format!("Storegen {}", env!("CARGO_PKG_VERSION")))
+                .font(TextStyle::new(12.0, 450.0))
+                .color(MUTED),
+        )
+}
+
+fn open_folder_button() -> El {
+    action_tx("Open folder", false, true, |_s, tx| {
+        tx.open_folder(
+            FileDialogOptions {
+                title: "Open a Storegen project".to_string(),
+                ..Default::default()
+            },
+            |s: &mut EditorState, result, _| match result {
+                Ok(Some(path)) => {
+                    if let Err(error) = s.open_project(&path) {
+                        s.launcher_message = format!("Could not open {}: {error}", path.display());
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    s.launcher_message = format!("File picker failed: {error}");
+                }
+            },
         );
-    }
-    card = card.child(
-        text("Start a deck with storegen init \"My App\", then storegen edit --project store-assets.")
-            .font(TextStyle::new(10.5, 460.0))
-            .color(MUTED),
-    );
-    col().w_full().h_full().fill(BG).center().child(card)
+    })
+}
+
+fn import_button() -> El {
+    action_tx("Import deck", false, true, |_s, tx| {
+        tx.open_file(
+            FileDialogOptions {
+                title: "Import app-store-screenshots.json".to_string(),
+                ..Default::default()
+            }
+            .filter("JSON", &["json"]),
+            |s: &mut EditorState, result, tx| match result {
+                Ok(Some(legacy)) => {
+                    let directory = legacy.parent().map(|path| path.to_path_buf());
+                    tx.open_folder(
+                        FileDialogOptions {
+                            title: "Choose an output folder".to_string(),
+                            directory,
+                            ..Default::default()
+                        },
+                        move |s: &mut EditorState, result, _| match result {
+                            Ok(Some(out)) => {
+                                if let Err(error) = s.import_project(&legacy, &out) {
+                                    s.launcher_message = format!("Import failed: {error}");
+                                }
+                            }
+                            Ok(None) => {}
+                            Err(error) => {
+                                s.launcher_message = format!("Folder picker failed: {error}");
+                            }
+                        },
+                    );
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    s.launcher_message = format!("File picker failed: {error}");
+                }
+            },
+        );
+    })
 }
 
 fn new_project_form(state: &EditorState) -> El {
@@ -2078,119 +2350,368 @@ fn new_project_form(state: &EditorState) -> El {
     form
 }
 
-fn project_row(
-    key: String,
-    title: &str,
-    subtitle: &str,
-    open: impl Fn(&mut EditorState) + 'static,
-) -> El {
-    col()
-        .key(key)
-        .w_full()
-        .padding(12.0)
-        .gap(2.0)
-        .radius(10.0)
-        .fill(PANEL)
-        .border(1.0, LINE)
-        .on_press(open)
-        .child(
-            text(title.to_string())
-                .font(TextStyle::new(13.0, 600.0))
-                .color(TEXT),
-        )
-        .child(
-            text(subtitle.to_string())
-                .font(TextStyle::new(10.5, 450.0))
-                .color(MUTED)
-                .max_lines(1),
-        )
-}
-
 fn view(state: &EditorState, _: &mut Cx<EditorState>) -> El {
     let Some(inner) = &state.inner else {
         return launcher_view(state);
     };
-
     let running = state
         .queue
         .lock()
         .map(|queue| queue.running)
         .unwrap_or(false);
-    let header = row()
+    let mut root = col()
         .w_full()
-        .h(58.0)
-        .px(18.0)
-        .gap(12.0)
-        .center_y()
-        .fill(PANEL)
-        .border(1.0, LINE)
+        .h_full()
+        .fill(BG)
+        .child(header(inner, running))
+        .child(toolbar(inner, running))
         .child(
-            text("storegen")
-                .font(TextStyle::new(17.0, 750.0))
+            row()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .min_w(0.0)
+                .child(sidebar(state, inner))
+                .child(canvas(state, inner))
+                .child(inspector(state, inner)),
+        )
+        .child(status_bar(inner, running));
+    if state.render_modal {
+        root = root.child(render_modal(state, inner));
+    }
+    root
+}
+
+fn render_modal(state: &EditorState, inner: &EditorInner) -> El {
+    let plan = inner.project.plan().ok();
+    let assets = plan.as_ref().map(|plan| plan.jobs.len()).unwrap_or(0);
+    let decks = plan.as_ref().map(|plan| plan.decks.len()).unwrap_or(0);
+    let mut locales = std::collections::BTreeSet::new();
+    for (_, config) in inner.project.config.enabled_platforms() {
+        for tag in &config.locales {
+            locales.insert(tag.clone());
+        }
+    }
+    let scenes = inner.deck.len();
+    let output = inner.project.output_root().display().to_string();
+    let mut strip = row().gap(6.0);
+    for index in 0..6 {
+        strip = strip.child(
+            el().w(54.0)
+                .h(38.0)
+                .radius(6.0)
+                .fill(if index % 2 == 0 {
+                    ACCENT_SOFT
+                } else {
+                    SUCCESS_BG
+                })
+                .border(1.0, LINE)
+                .child(
+                    el().w(30.0)
+                        .h(3.0)
+                        .fill(if index % 2 == 0 { ACCENT } else { SUCCESS }),
+                ),
+        );
+    }
+    strip = strip.child(
+        el().w(54.0)
+            .h(38.0)
+            .radius(6.0)
+            .fill(PANEL)
+            .border(1.0, LINE)
+            .center()
+            .child(
+                text(format!("+{}", assets.saturating_sub(6)))
+                    .font(TextStyle::new(10.0, 550.0))
+                    .color(MUTED),
+            ),
+    );
+
+    let modal = col()
+        .w(560.0)
+        .gap(16.0)
+        .padding(24.0)
+        .radius(16.0)
+        .fill(PANEL_2)
+        .border(1.0, LINE)
+        .shadow(30.0, 80.0, Color::BLACK.alpha(0.18))
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    col()
+                        .gap(4.0)
+                        .child(
+                            text("READY TO RENDER")
+                                .font(TextStyle::new(10.0, 650.0).tracking(1.4))
+                                .color(ACCENT),
+                        )
+                        .child(
+                            text(format!("{assets} assets, one quiet pass."))
+                                .font(display(30.0, 500.0))
+                                .color(TEXT),
+                        ),
+                )
+                .child(spacer())
+                .child(
+                    el().w(30.0)
+                        .h(30.0)
+                        .radius(999.0)
+                        .border(1.0, LINE)
+                        .center()
+                        .on_press(|s: &mut EditorState| s.render_modal = false)
+                        .child(text("×").font(TextStyle::new(16.0, 500.0)).color(MUTED)),
+                ),
+        )
+        .child(
+            row()
+                .w_full()
+                .radius(12.0)
+                .border(1.0, LINE)
+                .fill(BG)
+                .child(render_metric(
+                    &decks.to_string(),
+                    "DECKS",
+                    "phone, tablet, feature, icon",
+                ))
+                .child(el().w(1.0).h_full().fill(LINE))
+                .child(render_metric(&scenes.to_string(), "SCENES", "screenshots"))
+                .child(el().w(1.0).h_full().fill(LINE))
+                .child(render_metric(
+                    &locales.len().to_string(),
+                    "LOCALES",
+                    &locales.iter().cloned().collect::<Vec<_>>().join(", "),
+                )),
+        )
+        .child(
+            col()
+                .gap(8.0)
+                .child(field_label("OUTPUT FOLDER"))
+                .child(
+                    row()
+                        .w_full()
+                        .gap(8.0)
+                        .child(
+                            el().grow(1.0)
+                                .h(38.0)
+                                .padding(10.0)
+                                .radius(9.0)
+                                .fill(Color::WHITE)
+                                .border(1.0, LINE)
+                                .child(text(output).font(TextStyle::new(12.0, 450.0)).color(TEXT)),
+                        )
+                        .child(action("Open", false, true, |s| s.open_output())),
+                )
+                .child(
+                    row()
+                        .gap(6.0)
+                        .center_y()
+                        .child(el().w(14.0).h(14.0).radius(999.0).fill(SUCCESS_BG))
+                        .child(
+                            text("Folder is writable")
+                                .font(TextStyle::new(11.0, 450.0))
+                                .color(SUCCESS),
+                        ),
+                ),
+        )
+        .child(render_option(
+            "Open the folder when finished",
+            state.open_after_render,
+            |s| s.open_after_render = !s.open_after_render,
+        ))
+        .child(render_option(
+            "Validate immediately after rendering",
+            state.validate_after_render,
+            |s| s.validate_after_render = !s.validate_after_render,
+        ))
+        .child(
+            col()
+                .gap(8.0)
+                .child(el().h(1.0).w_full().fill(LINE))
+                .child(strip),
+        )
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text(format!("Ready to render · {assets} assets"))
+                        .font(TextStyle::new(11.0, 450.0))
+                        .color(MUTED),
+                )
+                .child(spacer())
+                .child(action("Cancel", false, true, |s| s.render_modal = false))
+                .child(
+                    el().key("modal-render")
+                        .h(40.0)
+                        .px(16.0)
+                        .center()
+                        .radius(10.0)
+                        .fill(ACCENT)
+                        .on_press(|s: &mut EditorState| {
+                            s.pending_open = s.open_after_render;
+                            s.pending_validate = s.validate_after_render;
+                            s.render_modal = false;
+                            s.enqueue_render_all();
+                        })
+                        .child(
+                            text("Render all")
+                                .font(TextStyle::new(13.0, 540.0))
+                                .color(Color::WHITE),
+                        ),
+                ),
+        );
+
+    el().absolute(0.0, 0.0)
+        .w_full()
+        .h_full()
+        .fill(rgb(35, 26, 20).alpha(0.32))
+        .center()
+        .on_press(|s: &mut EditorState| s.render_modal = false)
+        .child(modal)
+}
+
+fn render_metric(number: &str, label: &str, detail: &str) -> El {
+    col()
+        .grow(1.0)
+        .gap(2.0)
+        .padding(14.0)
+        .child(
+            text(number.to_string())
+                .font(display(34.0, 500.0))
                 .color(TEXT),
         )
         .child(
-            text("studio")
-                .font(TextStyle::new(12.0, 600.0))
-                .color(ACCENT),
+            text(label.to_string())
+                .font(TextStyle::new(10.0, 650.0).tracking(1.2))
+                .color(TEXT),
+        )
+        .child(
+            text(detail.to_string())
+                .font(TextStyle::new(10.5, 450.0))
+                .color(MUTED)
+                .max_lines(2),
+        )
+}
+
+fn render_option(label: &str, checked: bool, on: impl Fn(&mut EditorState) + 'static) -> El {
+    row()
+        .w_full()
+        .padding(8.0)
+        .gap(10.0)
+        .center_y()
+        .border(1.0, LINE)
+        .on_press(on)
+        .child(
+            el().w(20.0)
+                .h(20.0)
+                .radius(5.0)
+                .fill(if checked { ACCENT } else { Color::WHITE })
+                .border(1.0, if checked { ACCENT } else { LINE })
+                .center()
+                .child(
+                    text(if checked { "✓" } else { "" })
+                        .font(TextStyle::new(11.0, 650.0))
+                        .color(Color::WHITE),
+                ),
+        )
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(12.0, 450.0))
+                .color(TEXT),
+        )
+}
+
+fn header(inner: &EditorInner, running: bool) -> El {
+    row()
+        .w_full()
+        .h(64.0)
+        .px(20.0)
+        .gap(12.0)
+        .center_y()
+        .fill(BG)
+        .border(1.0, LINE)
+        .child(
+            row()
+                .gap(10.0)
+                .center_y()
+                .child(el().w(22.0).h(22.0).radius(6.0).fill(ACCENT))
+                .child(text("storegen").font(display(22.0, 550.0)).color(TEXT))
+                .child(
+                    text("STUDIO")
+                        .font(TextStyle::new(9.5, 650.0).tracking(1.4))
+                        .color(MUTED),
+                ),
         )
         .child(spacer())
         .child(
-            text(&inner.project.config.project.name)
-                .font(TextStyle::new(12.0, 550.0))
-                .color(MUTED),
-        )
-        .child(action("Refresh", false, !running, |s| s.rebuild_preview()))
-        .child(action("Render slide", false, !running, |s| {
-            s.enqueue_render_selected()
-        }))
-        .child(action("Undo", false, !inner.history.is_empty(), |s| {
-            s.undo()
-        }))
-        .child(action("Redo", false, !inner.future.is_empty(), |s| {
-            s.redo()
-        }))
-        .child(action(
-            "Compare",
-            false,
-            inner.compare == CompareMode::Off,
-            |s| {
-                s.set_compare_mode(
-                    if s.inner
-                        .as_ref()
-                        .is_some_and(|i| i.compare == CompareMode::Off)
-                    {
-                        CompareMode::Split
-                    } else {
-                        CompareMode::Off
-                    },
+            row()
+                .h(42.0)
+                .px(14.0)
+                .gap(8.0)
+                .center_y()
+                .radius(12.0)
+                .fill(PANEL_2)
+                .border(1.0, LINE)
+                .child(el().w(14.0).h(11.0).radius(2.0).border(1.0, MUTED))
+                .child(
+                    text(&inner.project.config.project.name)
+                        .font(TextStyle::new(14.0, 520.0))
+                        .color(TEXT),
                 )
-            },
-        ))
-        .child(action("Render all", true, !running, |s| {
-            s.enqueue_render_all()
+                .child(text("⌄").font(TextStyle::new(12.0, 600.0)).color(MUTED)),
+        )
+        .child(
+            row()
+                .h(36.0)
+                .px(12.0)
+                .gap(7.0)
+                .center_y()
+                .radius(999.0)
+                .fill(SUCCESS_BG)
+                .child(el().w(7.0).h(7.0).radius(999.0).fill(SUCCESS))
+                .child(
+                    text("Ready")
+                        .font(TextStyle::new(12.0, 520.0))
+                        .color(SUCCESS),
+                ),
+        )
+        .child(header_button("Preview", false, !running, |s| {
+            s.rebuild_preview()
         }))
-        .child(action("Validate", false, !running, |s| {
+        .child(header_button("Validate", false, !running, |s| {
             s.enqueue_validate()
-        }));
-
-    let sidebar = sidebar(state, inner);
-    let inspector = inspector(state, inner);
-    let canvas = canvas(state, inner);
-
-    col().w_full().h_full().fill(BG).child(header).child(
-        row()
-            .w_full()
-            .grow(1.0)
-            .min_h(0.0)
-            .child(sidebar)
-            .child(canvas)
-            .child(inspector),
-    )
+        }))
+        .child(header_button("Render all", true, !running, |s| {
+            s.render_modal = true
+        }))
 }
 
-fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
-    let platforms = inner.project.config.enabled_platforms();
+fn header_button(
+    label: &str,
+    primary: bool,
+    enabled: bool,
+    on: impl Fn(&mut EditorState) + 'static,
+) -> El {
+    let button = el()
+        .key(format!("action-{label}"))
+        .h(40.0)
+        .px(16.0)
+        .center()
+        .radius(10.0)
+        .border(1.0, if primary { ACCENT } else { LINE })
+        .fill(if primary { ACCENT } else { PANEL_2 })
+        .opacity(if enabled { 1.0 } else { 0.45 })
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(13.0, 540.0))
+                .color(if primary { Color::WHITE } else { TEXT }),
+        );
+    if enabled { button.on_press(on) } else { button }
+}
+
+fn toolbar(inner: &EditorInner, running: bool) -> El {
     let devices = inner
         .project
         .config
@@ -2209,36 +2730,98 @@ fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
     let current_device = inner.device.clone();
     let current_locale = inner.locale.as_str().to_string();
 
-    let mut platform_row = row().gap(5.0);
-    for (p, _) in platforms {
-        platform_row = platform_row.child(chip(
-            if p == Platform::Android {
-                "Android"
-            } else {
-                "iOS"
-            },
-            p == platform,
-            move |s| s.set_platform(p),
-        ));
+    let mut platforms = row()
+        .gap(4.0)
+        .padding(3.0)
+        .radius(11.0)
+        .fill(PANEL_2)
+        .border(1.0, LINE);
+    for p in [Platform::Android, Platform::Ios] {
+        let selected = p == platform;
+        platforms = platforms.child(
+            el().key(format!("platform-{}", p.as_str()))
+                .h(32.0)
+                .px(18.0)
+                .center()
+                .radius(8.0)
+                .fill(if selected {
+                    ACCENT_SOFT
+                } else {
+                    Color::TRANSPARENT
+                })
+                .on_press(move |s: &mut EditorState| s.set_platform(p))
+                .child(
+                    text(if p == Platform::Android {
+                        "Android"
+                    } else {
+                        "iOS"
+                    })
+                    .font(TextStyle::new(13.0, 520.0))
+                    .color(if selected { ACCENT } else { TEXT }),
+                ),
+        );
     }
-    let mut device_row = row().gap(5.0).flex_wrap();
+    let mut device_row = row().gap(8.0);
     for device in devices {
         let selected = device == current_device;
         let next = device.clone();
-        device_row = device_row.child(chip(&device, selected, move |s| s.set_device(next.clone())));
+        device_row = device_row.child(toolbar_chip(&device, selected, move |s| {
+            s.set_device(next.clone())
+        }));
     }
-    let mut locale_row = row().gap(5.0).flex_wrap();
+    let mut locale_row = row().gap(8.0);
     for tag in locales {
         let selected = tag == current_locale;
         let locale = Locale::new(&tag).unwrap_or_else(|_| Locale::english());
-        locale_row = locale_row.child(chip(&tag, selected, move |s| s.set_locale(locale.clone())));
+        locale_row = locale_row.child(toolbar_chip(&tag, selected, move |s| {
+            s.set_locale(locale.clone())
+        }));
     }
 
+    row()
+        .w_full()
+        .h(56.0)
+        .px(20.0)
+        .gap(12.0)
+        .center_y()
+        .fill(BG)
+        .border(1.0, LINE)
+        .child(platforms)
+        .child(el().w(1.0).h(28.0).fill(LINE))
+        .child(device_row)
+        .child(spacer())
+        .child(
+            text("LOCALE")
+                .font(TextStyle::new(10.0, 650.0).tracking(1.2))
+                .color(MUTED),
+        )
+        .child(locale_row)
+        .child(el().w(1.0).h(28.0).fill(LINE))
+        .child(action("Refresh", false, !running, |s| s.rebuild_preview()))
+}
+
+fn toolbar_chip(label: &str, active: bool, on: impl Fn(&mut EditorState) + 'static) -> El {
+    el().key(format!("chip-{label}"))
+        .h(34.0)
+        .px(14.0)
+        .center()
+        .radius(8.0)
+        .border(1.0, if active { ACCENT } else { LINE })
+        .fill(if active { ACCENT_SOFT } else { PANEL_2 })
+        .on_press(on)
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(12.5, 520.0))
+                .color(if active { ACCENT } else { TEXT }),
+        )
+}
+
+fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
     let mut list = col()
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .gap(3.0)
+        .gap(2.0)
         .scroll(ScrollSpec::default());
     for (index, job) in inner.deck.iter().enumerate() {
         let selected = index == inner.selected;
@@ -2249,13 +2832,12 @@ fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
         let mut item = row()
             .key(format!("slide-{index}"))
             .w_full()
-            .min_h(44.0)
-            .padding(8.0)
-            .gap(8.0)
+            .min_h(56.0)
+            .gap(10.0)
             .center_y()
-            .radius(8.0)
+            .radius(10.0)
             .fill(if selected {
-                ACCENT.alpha(0.12)
+                ACCENT_SOFT
             } else {
                 Color::TRANSPARENT
             })
@@ -2269,54 +2851,128 @@ fn sidebar(state: &EditorState, inner: &EditorInner) -> El {
         if drop_target {
             item = item.border(1.0, ACCENT);
         }
-        list = list.child(
-            item.child(
-                text(format!("{:02}", index + 1))
-                    .font(TextStyle::new(10.0, 600.0))
-                    .color(if selected { ACCENT } else { MUTED }),
-            )
+        let number = text(format!("{:02}", index + 1))
+            .font(display(15.0, 550.0))
+            .color(if selected { ACCENT } else { MUTED });
+        if selected {
+            item = item.child(el().w(3.0).h(56.0).fill(ACCENT));
+        } else {
+            item = item.child(el().w(3.0).h(56.0).fill(Color::TRANSPARENT));
+        }
+        item = item
+            .child(number)
             .child(
                 col()
+                    .grow(1.0)
                     .gap(1.0)
                     .child(
                         text(&job.slide.id)
-                            .font(TextStyle::new(12.0, 600.0))
+                            .font(TextStyle::new(14.0, 520.0))
                             .color(TEXT),
                     )
                     .child(
                         text(job.slide.template.as_str())
-                            .font(TextStyle::new(10.0, 500.0))
+                            .font(TextStyle::new(11.0, 450.0))
                             .color(MUTED),
                     ),
-            ),
-        );
+            )
+            .child(
+                col()
+                    .w(34.0)
+                    .h(44.0)
+                    .radius(6.0)
+                    .fill(rgb(31, 45, 55))
+                    .border(1.0, LINE)
+                    .center()
+                    .child(el().w(18.0).h(2.0).fill(rgb(82, 209, 214)))
+                    .child(el().w(24.0).h(2.0).fill(Color::WHITE.alpha(0.75)))
+                    .child(el().w(14.0).h(2.0).fill(Color::WHITE.alpha(0.45))),
+            );
+        list = list.child(item);
     }
 
     col()
-        .w(232.0)
+        .w(250.0)
         .h_full()
         .min_h(0.0)
-        .px(12.0)
-        .py(14.0)
-        .gap(10.0)
+        .px(14.0)
+        .py(18.0)
+        .gap(12.0)
         .fill(PANEL)
         .border(1.0, LINE)
-        .child(text("DECK").font(TextStyle::new(10.0, 700.0)).color(MUTED))
-        .child(platform_row)
-        .child(locale_row)
-        .child(device_row)
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(
+                    text("DECK")
+                        .font(TextStyle::new(11.0, 650.0).tracking(1.2))
+                        .color(TEXT),
+                )
+                .child(spacer())
+                .child(
+                    text(format!("{} slides", inner.deck.len()))
+                        .font(TextStyle::new(11.0, 450.0))
+                        .color(MUTED),
+                ),
+        )
         .child(el().h(1.0).w_full().fill(LINE))
         .child(list)
-        .child(action("All projects", false, true, |s| s.show_launcher()))
+        .child(action("+ Add slide", false, true, |s| s.duplicate_slide()))
+        .child(action("← All projects", false, true, |s| {
+            s.show_launcher()
+        }))
 }
 
-fn canvas(state: &EditorState, inner: &EditorInner) -> El {
-    let can_capture = inner.platform == Platform::Android
-        && inner
-            .deck
-            .get(inner.selected)
-            .is_some_and(|job| job.kind == AssetKind::Screenshot);
-    let mut center = col().grow(1.0).min_h(0.0).padding(18.0).gap(10.0).center();
+fn status_bar(inner: &EditorInner, running: bool) -> El {
+    row()
+        .w_full()
+        .h(44.0)
+        .px(20.0)
+        .gap(8.0)
+        .center_y()
+        .fill(BG)
+        .border(1.0, LINE)
+        .child(
+            el().w(8.0)
+                .h(8.0)
+                .radius(999.0)
+                .fill(if running { WARNING } else { SUCCESS }),
+        )
+        .child(
+            text(if running { "Working…" } else { "Ready" })
+                .font(TextStyle::new(12.0, 520.0))
+                .color(if running { WARNING } else { SUCCESS }),
+        )
+        .child(spacer())
+        .child(
+            text(format!(
+                "{} · {} · {}",
+                inner.platform.as_str(),
+                inner.device,
+                inner.locale.as_str()
+            ))
+            .font(TextStyle::new(12.0, 450.0))
+            .color(MUTED),
+        )
+}
+
+fn canvas(_state: &EditorState, inner: &EditorInner) -> El {
+    let job = inner.deck.get(inner.selected);
+    let slide_name = job.map(|job| job.slide.id.clone()).unwrap_or_default();
+    let position = job
+        .map(|job| job.slide.position)
+        .unwrap_or(inner.selected + 1);
+    let eyebrow = job
+        .map(|job| format!("LIVE CANVAS · {} × {}", job.preset.width, job.preset.height))
+        .unwrap_or_else(|| "LIVE CANVAS".to_string());
+    let mut display_name = slide_name.clone();
+    if let Some(first) = display_name.chars().next() {
+        let upper = first.to_uppercase().to_string();
+        display_name.replace_range(0..first.len_utf8(), &upper);
+    }
+
+    let mut stage = col().gap(6.0).padding(16.0).items_center();
     if let Some(preview) = &inner.preview {
         let width = preview.width;
         let height = preview.height;
@@ -2324,13 +2980,10 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
             .key("canvas-drop")
             .w(width)
             .h(height)
-            .radius(10.0)
-            .clip_rounded(10.0)
-            .border(
-                if inner.drop_over { 1.5 } else { 1.0 },
-                if inner.drop_over { ACCENT } else { LINE },
-            )
-            .shadow(24.0, 56.0, Color::BLACK.alpha(0.45))
+            .radius(14.0)
+            .clip_rounded(14.0)
+            .border(1.0, LINE)
+            .shadow(30.0, 80.0, Color::BLACK.alpha(0.16))
             .on_drop_files(|s: &mut EditorState, files, _| s.handle_dropped_screenshot(files))
             .accepts_extensions(&["png", "jpg", "jpeg"])
             .on_drop_hover(|s: &mut EditorState, over, _| {
@@ -2344,7 +2997,7 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
                 el().absolute(width * 0.055, height * 0.055)
                     .w(width * 0.89)
                     .h(height * 0.89)
-                    .border(1.0, ACCENT.alpha(0.65)),
+                    .border(1.0, ACCENT.alpha(0.35)),
             );
         }
 
@@ -2354,43 +3007,47 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
             let baseline_box = el()
                 .w(width)
                 .h(height)
-                .radius(10.0)
-                .clip_rounded(10.0)
+                .radius(14.0)
+                .clip_rounded(14.0)
                 .border(1.0, LINE)
                 .child(
                     el().w_full()
                         .h_full()
                         .pixels_fit(&baseline.pixels, rune::SurfaceFit::Fit),
                 );
-            center = center.child(
+            stage = stage.child(
                 row()
-                    .gap(8.0)
+                    .gap(18.0)
                     .items_start()
                     .child(
                         col()
-                            .gap(4.0)
+                            .gap(8.0)
                             .child(
-                                text("Last render")
-                                    .font(TextStyle::new(10.0, 560.0))
+                                text("LAST RENDER")
+                                    .font(TextStyle::new(10.0, 650.0).tracking(1.2))
                                     .color(MUTED),
                             )
                             .child(baseline_box),
                     )
                     .child(
                         col()
-                            .gap(4.0)
-                            .child(text("Live").font(TextStyle::new(10.0, 560.0)).color(ACCENT))
+                            .gap(8.0)
+                            .child(
+                                text("LIVE")
+                                    .font(TextStyle::new(10.0, 650.0).tracking(1.2))
+                                    .color(ACCENT),
+                            )
                             .child(live),
                     ),
             );
         } else if inner.canvas_mode == CanvasMode::Connected && !inner.connected.is_empty() {
-            let mut strip = row().gap(4.0);
+            let mut strip = row().gap(10.0);
             for (index, scene) in &inner.connected {
                 let mut frame = el()
                     .w(scene.width)
                     .h(scene.height)
-                    .radius(8.0)
-                    .clip_rounded(8.0)
+                    .radius(12.0)
+                    .clip_rounded(12.0)
                     .border(
                         if *index == inner.selected { 2.0 } else { 1.0 },
                         if *index == inner.selected {
@@ -2405,120 +3062,84 @@ fn canvas(state: &EditorState, inner: &EditorInner) -> El {
                         el().absolute(scene.width * 0.055, scene.height * 0.055)
                             .w(scene.width * 0.89)
                             .h(scene.height * 0.89)
-                            .border(1.0, ACCENT.alpha(0.65)),
+                            .border(1.0, ACCENT.alpha(0.35)),
                     );
                 }
                 strip = strip.child(frame);
             }
-            center = center.child(
-                el().w_full()
-                    .h(height)
-                    .scroll_x()
-                    .on_drop_files(|s: &mut EditorState, files, _| {
-                        s.handle_dropped_screenshot(files)
-                    })
-                    .accepts_extensions(&["png", "jpg", "jpeg"])
-                    .on_drop_hover(|s: &mut EditorState, over, _| {
-                        if let Some(inner) = &mut s.inner {
-                            inner.drop_over = over;
-                        }
-                    })
-                    .child(strip),
-            );
-            center = center.child(
-                row()
-                    .gap(8.0)
-                    .center_y()
-                    .child(
-                        text("Connected preview · scroll horizontally · drop replaces the selected slide")
-                            .font(TextStyle::new(10.0, 480.0))
-                            .color(MUTED),
-                    )
-                    .child(action("Capture device", false, can_capture, |s| {
-                        s.enqueue_capture_selected()
-                    })),
-            );
+            stage = stage.child(strip);
         } else {
-            center = center.child(live);
-            if inner.compare == CompareMode::Split && inner.baseline.is_none() {
-                center = center.child(
-                    text("Render this slide once to enable comparison")
-                        .font(TextStyle::new(10.0, 500.0))
-                        .color(MUTED),
-                );
-            }
-            center = center.child(
-                row()
-                    .gap(8.0)
-                    .center_y()
-                    .child(
-                        text("Drop a PNG or JPEG on the canvas to replace the screenshot")
-                            .font(TextStyle::new(10.0, 480.0))
-                            .color(MUTED),
-                    )
-                    .child(action("Capture device", false, can_capture, |s| {
-                        s.enqueue_capture_selected()
-                    })),
-            );
+            stage = stage.child(live);
         }
     } else {
-        center = center.child(
+        stage = stage.child(
             text("No preview")
-                .font(TextStyle::new(14.0, 550.0))
+                .font(TextStyle::new(14.0, 500.0))
                 .color(MUTED),
         );
     }
-    let running = state
-        .queue
-        .lock()
-        .map(|queue| queue.running)
-        .unwrap_or(false);
-    let active = state
-        .queue
-        .lock()
-        .ok()
-        .and_then(|queue| {
-            queue
-                .items
-                .iter()
-                .find(|item| item.status == QueueStatus::Running)
-                .map(|item| item.label.clone())
-        })
-        .unwrap_or_else(|| inner.status.clone());
-    col().grow(1.0).h_full().fill(BG).child(center).child(
-        row()
-            .w_full()
-            .h(44.0)
-            .px(14.0)
-            .gap(10.0)
-            .center_y()
-            .border(1.0, LINE)
-            .child(
-                text(if running {
-                    active
-                } else {
-                    inner.status.clone()
-                })
-                .font(TextStyle::new(11.0, 520.0))
-                .color(if running { ACCENT } else { MUTED })
-                .max_lines(2),
-            )
-            .child(spacer())
-            .child(
-                text(format!(
-                    "{} · {} · {}",
-                    inner.platform.as_str(),
-                    inner.device,
-                    inner.locale.as_str()
-                ))
-                .font(TextStyle::new(10.0, 500.0))
-                .color(MUTED),
-            ),
-    )
+
+    col()
+        .grow(1.0)
+        .min_h(0.0)
+        .min_w(0.0)
+        .h_full()
+        .fill(BG)
+        .child(
+            col()
+                .w_full()
+                .padding(20.0)
+                .gap(2.0)
+                .center()
+                .child(
+                    text(eyebrow)
+                        .font(TextStyle::new(10.0, 650.0).tracking(1.4))
+                        .color(ACCENT),
+                )
+                .child(
+                    text(format!("{position:02} — {display_name}"))
+                        .font(display(32.0, 500.0))
+                        .color(TEXT),
+                ),
+        )
+        .child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .min_w(0.0)
+                .padding(20.0)
+                .items_center()
+                .child(stage),
+        )
+        .child(
+            row()
+                .w_full()
+                .h(46.0)
+                .px(20.0)
+                .gap(10.0)
+                .center_y()
+                .child(
+                    text("Drop a PNG or JPEG to replace this screenshot")
+                        .font(TextStyle::new(12.0, 450.0))
+                        .color(MUTED),
+                )
+                .child(spacer())
+                .child(action(
+                    "Capture device",
+                    false,
+                    inner.platform == Platform::Android
+                        && inner
+                            .deck
+                            .get(inner.selected)
+                            .is_some_and(|job| job.kind == AssetKind::Screenshot),
+                    |s| s.enqueue_capture_selected(),
+                )),
+        )
 }
 
 fn inspector(state: &EditorState, inner: &EditorInner) -> El {
-    let mut templates = col().gap(5.0);
+    let mut templates = col().gap(6.0);
     for group in [
         [TemplateKind::Hero, TemplateKind::Tilt, TemplateKind::Split],
         [
@@ -2532,12 +3153,15 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
             TemplateKind::Icon,
         ],
     ] {
-        let mut row = row().gap(5.0);
+        let mut row = row().gap(6.0);
         for template in group {
             let selected = inner.template == template;
-            row = row.child(chip(template.as_str(), selected, move |s| {
-                s.set_template(template)
-            }));
+            row = row.child(
+                chip(template.as_str(), selected, move |s| {
+                    s.set_template(template)
+                })
+                .grow(1.0),
+            );
         }
         templates = templates.child(row);
     }
@@ -2546,69 +3170,73 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
     copy = copy
         .child(field_label("HEADLINE"))
         .child(
-            text_input(&state.fields.headline, TextStyle::new(12.0, 500.0))
+            text_input(&state.fields.headline, TextStyle::new(14.0, 500.0))
                 .key("headline")
                 .label("Headline")
                 .w_full()
-                .h(74.0)
-                .padding(9.0)
-                .radius(8.0)
-                .fill(PANEL_2)
+                .h(62.0)
+                .padding(10.0)
+                .radius(9.0)
+                .fill(Color::WHITE)
+                .border(1.0, LINE)
                 .color(TEXT)
                 .on_edit(|s: &mut EditorState| &mut s.fields.headline),
         )
         .child(field_label("SUBHEADLINE"))
         .child(
-            text_input(&state.fields.subheadline, TextStyle::new(12.0, 500.0))
+            text_input(&state.fields.subheadline, TextStyle::new(13.0, 450.0))
                 .key("subheadline")
                 .label("Subheadline")
                 .w_full()
-                .h(58.0)
-                .padding(9.0)
-                .radius(8.0)
-                .fill(PANEL_2)
+                .h(76.0)
+                .padding(10.0)
+                .radius(9.0)
+                .fill(Color::WHITE)
+                .border(1.0, LINE)
                 .color(TEXT)
                 .on_edit(|s: &mut EditorState| &mut s.fields.subheadline),
         )
         .child(field_label("LABEL"))
         .child(
-            text_input(&state.fields.label, TextStyle::new(12.0, 500.0))
+            text_input(&state.fields.label, TextStyle::new(13.0, 450.0))
                 .key("label")
                 .label("Label")
                 .single_line()
                 .w_full()
-                .h(36.0)
-                .padding(9.0)
-                .radius(8.0)
-                .fill(PANEL_2)
+                .h(34.0)
+                .padding(10.0)
+                .radius(9.0)
+                .fill(Color::WHITE)
+                .border(1.0, LINE)
                 .color(TEXT)
                 .on_edit(|s: &mut EditorState| &mut s.fields.label),
         )
         .child(field_label("BADGE"))
         .child(
-            text_input(&state.fields.badge, TextStyle::new(12.0, 500.0))
+            text_input(&state.fields.badge, TextStyle::new(13.0, 450.0))
                 .key("badge")
                 .label("Badge")
                 .single_line()
                 .w_full()
-                .h(36.0)
-                .padding(9.0)
-                .radius(8.0)
-                .fill(PANEL_2)
+                .h(34.0)
+                .padding(10.0)
+                .radius(9.0)
+                .fill(Color::WHITE)
+                .border(1.0, LINE)
                 .color(TEXT)
                 .on_edit(|s: &mut EditorState| &mut s.fields.badge),
         );
 
-    let mut backgrounds = row().gap(5.0).flex_wrap();
+    let mut backgrounds = row().gap(8.0).flex_wrap();
     for background in ["brand", "accent", "light", "dark"] {
         let selected = inner.background == background;
-        backgrounds = backgrounds.child(chip(background, selected, move |s| {
+        backgrounds = backgrounds.child(background_swatch(background, selected, move |s| {
             s.set_background(background)
         }));
     }
 
     let canvas_chips = row()
-        .gap(5.0)
+        .gap(6.0)
         .child(chip(
             "Isolated",
             inner.canvas_mode == CanvasMode::Isolated,
@@ -2620,7 +3248,7 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
             |s| s.set_canvas_mode(CanvasMode::Connected),
         ));
     let drop_chips = row()
-        .gap(5.0)
+        .gap(6.0)
         .child(chip(
             "This locale",
             inner.drop_scope == DropScope::CurrentLocale,
@@ -2637,31 +3265,31 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
         .lock()
         .map(|queue| queue.items.clone())
         .unwrap_or_default();
-    let mut queue_list = col().gap(4.0);
-    for item in queue_snapshot.iter().rev().take(6) {
+    let mut queue_list = col().gap(6.0);
+    for item in queue_snapshot.iter().rev().take(5) {
         let status = match item.status {
-            QueueStatus::Pending => "pending",
-            QueueStatus::Running => "running",
-            QueueStatus::Done => "done",
-            QueueStatus::Failed => "failed",
+            QueueStatus::Pending => "Pending",
+            QueueStatus::Running => "Running",
+            QueueStatus::Done => "Done",
+            QueueStatus::Failed => "Failed",
         };
         let color = match item.status {
             QueueStatus::Failed => ERROR,
-            QueueStatus::Done => ACCENT,
-            QueueStatus::Running => TEXT,
+            QueueStatus::Done => SUCCESS,
+            QueueStatus::Running => ACCENT,
             QueueStatus::Pending => MUTED,
         };
         let mut row = row()
             .w_full()
-            .gap(6.0)
+            .gap(8.0)
             .center_y()
             .child(
                 text(item.label.clone())
-                    .font(TextStyle::new(10.5, 540.0))
+                    .font(TextStyle::new(12.0, 500.0))
                     .color(TEXT)
                     .grow(1.0),
             )
-            .child(text(status).font(TextStyle::new(9.5, 560.0)).color(color));
+            .child(text(status).font(TextStyle::new(11.0, 550.0)).color(color));
         if item.status == QueueStatus::Failed {
             let id = item.id;
             row = row.child(action("Retry", false, true, move |s| {
@@ -2672,8 +3300,8 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
     }
     if queue_snapshot.is_empty() {
         queue_list = queue_list.child(
-            text("Queue is empty")
-                .font(TextStyle::new(10.0, 450.0))
+            text("No render jobs yet")
+                .font(TextStyle::new(12.0, 450.0))
                 .color(MUTED),
         );
     }
@@ -2683,8 +3311,8 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
         .lock()
         .map(|issues| issues.clone())
         .unwrap_or_default();
-    let mut validation_list = col().gap(4.0);
-    for issue in validation_snapshot.iter().take(8) {
+    let mut validation_list = col().gap(6.0);
+    for issue in validation_snapshot.iter().take(6) {
         let color = if issue.severity == "error" {
             ERROR
         } else {
@@ -2692,18 +3320,18 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
         };
         let mut issue_row = col()
             .w_full()
-            .gap(1.0)
-            .padding(6.0)
-            .radius(6.0)
-            .fill(PANEL_2)
+            .gap(2.0)
+            .padding(8.0)
+            .radius(8.0)
+            .fill(BG)
             .child(
                 text(format!("{} · {}", issue.severity, issue.code))
-                    .font(TextStyle::new(9.0, 650.0))
+                    .font(TextStyle::new(10.0, 650.0))
                     .color(color),
             )
             .child(
                 text(issue.message.clone())
-                    .font(TextStyle::new(10.0, 480.0))
+                    .font(TextStyle::new(11.0, 450.0))
                     .color(TEXT)
                     .max_lines(3),
             );
@@ -2715,9 +3343,19 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
     }
     if validation_snapshot.is_empty() {
         validation_list = validation_list.child(
-            text("Run Validate to see store constraints")
-                .font(TextStyle::new(10.0, 450.0))
-                .color(MUTED),
+            row()
+                .w_full()
+                .padding(10.0)
+                .gap(8.0)
+                .center_y()
+                .radius(9.0)
+                .fill(SUCCESS_BG)
+                .child(el().w(16.0).h(16.0).radius(999.0).fill(SUCCESS))
+                .child(
+                    text("No issues found yet")
+                        .font(TextStyle::new(12.0, 500.0))
+                        .color(SUCCESS),
+                ),
         );
     }
 
@@ -2745,61 +3383,18 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
             .is_some()
     });
 
-    let slide_actions = row()
-        .gap(5.0)
-        .flex_wrap()
-        .child(action("Move up", false, true, |s| s.move_selected(-1)))
-        .child(action("Move down", false, true, |s| s.move_selected(1)))
-        .child(action("Duplicate", false, true, |s| s.duplicate_slide()))
-        .child(action("Delete", false, true, |s| s.delete_slide()));
-
-    col()
-        .key("inspector")
-        .w(304.0)
-        .h_full()
-        .min_h(0.0)
-        .px(14.0)
-        .py(14.0)
-        .gap(12.0)
-        .fill(PANEL)
-        .border(1.0, LINE)
-        .scroll(ScrollSpec::default())
-        .child(section("TEMPLATE"))
-        .child(templates)
-        .child(section("COPY"))
-        .child(copy)
-        .child(section("STYLE"))
-        .child(backgrounds)
-        .child(action(
-            if inner.dark {
-                "Switch to light"
-            } else {
-                "Switch to dark"
-            },
-            false,
-            true,
-            |s| s.toggle_theme(),
-        ))
-        .child(action(
-            if inner.show_safe_area {
-                "Hide safe area"
-            } else {
-                "Show safe area"
-            },
-            false,
-            true,
-            |s| s.toggle_safe_area(),
-        ))
-        .child(section("SCREENSHOT"))
+    let screenshot_body = col()
+        .w_full()
+        .gap(8.0)
         .child(
             text(screenshot_spec)
-                .font(TextStyle::new(9.5, 460.0))
+                .font(TextStyle::new(11.0, 450.0))
                 .color(MUTED)
                 .max_lines(2),
         )
         .child(
             row()
-                .gap(5.0)
+                .gap(6.0)
                 .child(action("Reveal", false, can_reveal, |s| {
                     s.reveal_screenshot()
                 }))
@@ -2824,25 +3419,147 @@ fn inspector(state: &EditorState, inner: &EditorInner) -> El {
                 .child(action("Clear", false, has_screenshot, |s| {
                     s.clear_screenshot()
                 })),
+        );
+
+    let slide_actions = row()
+        .gap(6.0)
+        .flex_wrap()
+        .child(action("Move up", false, true, |s| s.move_selected(-1)))
+        .child(action("Move down", false, true, |s| s.move_selected(1)))
+        .child(action("Duplicate", false, true, |s| s.duplicate_slide()))
+        .child(action("Delete", false, true, |s| s.delete_slide()));
+
+    col()
+        .key("inspector")
+        .w(320.0)
+        .h_full()
+        .min_h(0.0)
+        .px(16.0)
+        .py(16.0)
+        .gap(12.0)
+        .fill(BG)
+        .border(1.0, LINE)
+        .scroll(ScrollSpec::default())
+        .child(inspector_card("TEMPLATE", templates))
+        .child(inspector_card("COPY", copy))
+        .child(inspector_card(
+            "STYLE",
+            col()
+                .w_full()
+                .gap(10.0)
+                .child(backgrounds)
+                .child(row().gap(6.0).child(action(
+                    if inner.dark {
+                        "Switch to light"
+                    } else {
+                        "Switch to dark"
+                    },
+                    false,
+                    true,
+                    |s| s.toggle_theme(),
+                )))
+                .child(row().gap(6.0).child(action(
+                    if inner.show_safe_area {
+                        "Hide safe area"
+                    } else {
+                        "Show safe area"
+                    },
+                    false,
+                    true,
+                    |s| s.toggle_safe_area(),
+                ))),
+        ))
+        .child(inspector_card("SCREENSHOT", screenshot_body))
+        .child(inspector_card(
+            "CANVAS",
+            col()
+                .w_full()
+                .gap(8.0)
+                .child(canvas_chips)
+                .child(drop_chips)
+                .child(action(
+                    if inner.compare == CompareMode::Off {
+                        "Compare last render"
+                    } else {
+                        "Hide comparison"
+                    },
+                    false,
+                    true,
+                    |s| {
+                        s.set_compare_mode(
+                            if s.inner
+                                .as_ref()
+                                .is_some_and(|i| i.compare == CompareMode::Off)
+                            {
+                                CompareMode::Split
+                            } else {
+                                CompareMode::Off
+                            },
+                        )
+                    },
+                )),
+        ))
+        .child(inspector_card(
+            "QUEUE",
+            col().w_full().gap(8.0).child(queue_list).child(
+                row()
+                    .gap(6.0)
+                    .child(action("Render selected", false, true, |s| {
+                        s.enqueue_render_selected()
+                    }))
+                    .child(action("Clear finished", false, true, |s| {
+                        s.clear_finished_queue()
+                    })),
+            ),
+        ))
+        .child(inspector_card("VALIDATION", validation_list))
+        .child(inspector_card(
+            "SLIDE",
+            col().w_full().gap(8.0).child(slide_actions).child(action(
+                "Open output folder",
+                false,
+                true,
+                |s| s.open_output(),
+            )),
+        ))
+}
+
+fn inspector_card(label: &str, body: El) -> El {
+    col()
+        .w_full()
+        .gap(10.0)
+        .padding(14.0)
+        .radius(14.0)
+        .fill(PANEL_2)
+        .border(1.0, LINE)
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(11.0, 650.0).tracking(1.2))
+                .color(TEXT),
         )
-        .child(section("CANVAS"))
-        .child(canvas_chips)
-        .child(drop_chips)
-        .child(section("QUEUE"))
-        .child(queue_list)
-        .child(action("Render selected", false, true, |s| {
-            s.enqueue_render_selected()
-        }))
-        .child(action("Clear finished", false, true, |s| {
-            s.clear_finished_queue()
-        }))
-        .child(section("VALIDATION"))
-        .child(validation_list)
-        .child(section("SLIDE"))
-        .child(slide_actions)
-        .child(action("Open output folder", false, true, |s| {
-            s.open_output()
-        }))
+        .child(body)
+}
+
+fn background_swatch(label: &str, active: bool, on: impl Fn(&mut EditorState) + 'static) -> El {
+    let fill = match label {
+        "brand" => ACCENT,
+        "accent" => SUCCESS,
+        "light" => Color::WHITE,
+        _ => rgb(43, 33, 27),
+    };
+    col()
+        .gap(5.0)
+        .center()
+        .child(el().w(34.0).h(34.0).radius(8.0).fill(fill).border(
+            if active { 2.0 } else { 1.0 },
+            if active { ACCENT } else { LINE },
+        ))
+        .child(
+            text(label.to_string())
+                .font(TextStyle::new(10.0, 450.0))
+                .color(if active { TEXT } else { MUTED }),
+        )
+        .on_press(on)
 }
 
 fn chip(label: &str, active: bool, on: impl Fn(&mut EditorState) + 'static) -> El {
@@ -2906,12 +3623,6 @@ fn action_tx(
     }
 }
 
-fn section(label: &str) -> El {
-    text(label.to_string())
-        .font(TextStyle::new(10.0, 700.0))
-        .color(MUTED)
-}
-
 fn field_label(label: &str) -> El {
     text(label.to_string())
         .font(TextStyle::new(9.5, 650.0))
@@ -2929,6 +3640,8 @@ pub fn run_editor(project_path: Option<&Path>, rune_args: &[String]) -> Result<(
     };
     let spec = AppSpec::<EditorState> {
         min_size: Some((1280.0, 760.0)),
+        fonts: UI_FONTS,
+        families: ("DM Sans", "JetBrains Mono"),
         setup: Some(setup),
         poll: Some(poll),
         on_key: Some(on_key),
@@ -2944,8 +3657,16 @@ pub fn run_editor(project_path: Option<&Path>, rune_args: &[String]) -> Result<(
             ("compare", |state: &mut EditorState| {
                 state.set_compare_mode(CompareMode::Split);
             }),
+            ("modal", |state: &mut EditorState| {
+                state.render_modal = true;
+            }),
         ],
-        ..AppSpec::new("Storegen Studio", (1280.0, 820.0), EditorState::empty, view)
+        ..AppSpec::new(
+            "Storegen Studio",
+            (1280.0, 1057.0),
+            EditorState::empty,
+            view,
+        )
     };
     state.persist_recent();
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "generator": "Storegen 0.10.0",
-  "version": "0.10.0",
-  "generated_at": "2026-12-04T18:22:33.797131Z",
+  "generator": "Storegen 0.11.0",
+  "version": "0.11.0",
+  "generated_at": "2026-12-05T03:47:34.166206Z",
   "project": "Storegen Sample",
   "presets_version": "2026.12.1",
   "outputs": [
@@ -21,7 +21,7 @@
       "preset": "android-feature-graphic-1024x500",
       "template": "feature-graphic",
       "template_version": 3,
-      "input_fingerprint": "09b1fce778dcdba8ba655d7207c33747267f3183b8b61f80a3ae24e48d61fd97"
+      "input_fingerprint": "32c8c08fcea4f72d88154a456094d4fd91de74f38bcb1ce421ca8eeab9fd7002"
     },
     {
       "path": "de-DE/graphics/icon.png",
@@ -38,7 +38,7 @@
       "preset": "android-icon-512x512",
       "template": "icon",
       "template_version": 3,
-      "input_fingerprint": "163980093bbd3249247d33760c89844825327d12525fe53bdd7aca7bb0c1ab56"
+      "input_fingerprint": "6adaa27241e1ce80b053b5ef743273d6631a771645cb29df357e6f5479b23ee1"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/01.png",
@@ -55,7 +55,7 @@
       "preset": "android-phone-1080x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "e00ee71935c4138268e7927d3289595eebaf495caf0387cae44ab9c474fbb6fe"
+      "input_fingerprint": "5369df7c3c22b1a8b06f92e6bc8fa43cfc6f2037b883b6dd6b5eb2bd3b120f5d"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/02.png",
@@ -72,7 +72,7 @@
       "preset": "android-phone-1080x1920",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "9ce470024e76da53262d8eea6541076d6186ff54a6fea0e143ec6cb4070cd4f2"
+      "input_fingerprint": "4ea7fdb48094729f61c15c7cbcb81c3f4258a392058d69cbd4e7a2858218ca65"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/03.png",
@@ -89,7 +89,7 @@
       "preset": "android-phone-1080x1920",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "27e27d40a0531d4a339b8bdd8b03b7f3286c5e9cfd926a4a68bfd60261a5cf2a"
+      "input_fingerprint": "fda75509d3460833e92bab67d0ee0ed79d699c2f01fccda01a22dd76e06ee7cd"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/04.png",
@@ -106,7 +106,7 @@
       "preset": "android-phone-1080x1920",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "94e7bc51b7afcd974c78de9461e68cb21335a2b9941e808b1b0aec5d46a4f50c"
+      "input_fingerprint": "c2c560a7df500ae3c2ff38d335e14899c78b6684bcea75d0467cbb7c27cfcce0"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/05.png",
@@ -123,7 +123,7 @@
       "preset": "android-phone-1080x1920",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "95704e378c7a619b2de041f519abe9df79ce9ac85986e9a670537c32b3d8c02b"
+      "input_fingerprint": "280de702fa402f321e0d5435c11bb51c430f8e6ddfed496a01b2fb4552700028"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/06.png",
@@ -140,7 +140,7 @@
       "preset": "android-phone-1080x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "7a425372b4b225177e36d13d319e0177d3abab97345ac4f0a4012aecafef5c82"
+      "input_fingerprint": "4761c6906b061a3f65e3284c1e379b3ed1991d2e46e0344a9abcd2f210fba7f0"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/07.png",
@@ -157,7 +157,7 @@
       "preset": "android-phone-1080x1920",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "8b1e14748dd890f003ae14ff76226e42839beee62dafd22a3ce88957f5f7ec99"
+      "input_fingerprint": "5b763b32d0277c6efbe724fbea8cd73d5c8c913a5adeb8e57cf95dd129ce6387"
     },
     {
       "path": "de-DE/graphics/phoneScreenshots/08.png",
@@ -174,7 +174,7 @@
       "preset": "android-phone-1080x1920",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "9334d86ca0a9c111a342239f3c1abfffcf405464b27ae04aa5ca73aa089dfb71"
+      "input_fingerprint": "211fbedfe377f017efd888661c522b49f3374241d183a3f047e6843c065efbee"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/01.png",
@@ -191,7 +191,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "4a85da1d1cf9903ec42ecda5c923b8eff0e3f0d55f5d4107fbc5eb5ee196be25"
+      "input_fingerprint": "2742aa9a62616c1d459e65ec3d5b33994b9fd7f5a1ed8579fefde53f693382aa"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/02.png",
@@ -208,7 +208,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "c54e8fa20ed727434c9443e4efca28d7856382dab98f6429ba55066402ae5d73"
+      "input_fingerprint": "d0321efeb339cb550a402797bf7d1714501bde5b29edcdb46db5b9f7e6b6895b"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/03.png",
@@ -225,7 +225,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "6ef7f93f423c24cf60ddf77460ce82178fcc06f100b62a302168fc095b20bed7"
+      "input_fingerprint": "d55da6c197c6aeebb2f2136837c3d46de15a18c38df5d0fde39094e4bdd3585b"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/04.png",
@@ -242,7 +242,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "ce70cafe616cc45a79151c04f15b1d5cd10a773bbdb1ff055da103a54a4589bf"
+      "input_fingerprint": "2f101618bb5b9752b27a3ec254ce138d7eacd252c3a93af401c7e3d093e78f10"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/05.png",
@@ -259,7 +259,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "ce3cad29c8cef31c293556b68c7b3dfdb21dbdab0cdc495790c20a44a030cf79"
+      "input_fingerprint": "0ad5f171eb5ed81c33f08ab96518350b21b74f407bb06fe8d8db4e9626bb97c1"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/06.png",
@@ -276,7 +276,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "7219370af78871361c39caefa0d8f14dc10773593dc3bd6adf14b568e93b0728"
+      "input_fingerprint": "281d0a520a6f99f6482fbf308195f7b2bdf8d34294ec4399bb090f60ba9e8050"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/07.png",
@@ -293,7 +293,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "46ad2e1fc3f218270dccd6567f5ac17b2a04361e677787c99b34c62fc675550d"
+      "input_fingerprint": "cf8de2470ad0575491cc2859294b3d1acc1cb7cd682443eda2f17e5e13b19f05"
     },
     {
       "path": "de-DE/graphics/sevenInchScreenshots/08.png",
@@ -310,7 +310,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "5ad857d9901be424de442d5ae1b1a36c5cb0b0e9bf7013065ba724992bd9b7ec"
+      "input_fingerprint": "2ba776480ee524a20ec6d328e5488b6e18243c6c63dfb12bb1cf19c9a94f83e1"
     },
     {
       "path": "en-US/graphics/featureGraphic.png",
@@ -327,7 +327,7 @@
       "preset": "android-feature-graphic-1024x500",
       "template": "feature-graphic",
       "template_version": 3,
-      "input_fingerprint": "f96362561636941cee16dc4eb50e53ade112372a2a47f5d924cc7f6c63551d51"
+      "input_fingerprint": "59cc977c9003f5f7d89315bca3ec6a92de199fb623f5bf310642017b78b97edb"
     },
     {
       "path": "en-US/graphics/icon.png",
@@ -344,7 +344,7 @@
       "preset": "android-icon-512x512",
       "template": "icon",
       "template_version": 3,
-      "input_fingerprint": "7e1952b727e26ea54fa8cabc75c7cb77d0ddf981ab5a173495be9d555040d1e3"
+      "input_fingerprint": "06243b7e0b3952ea9f9a4a74c1f6aee611afffebf95b5790935b787c41719e22"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/01.png",
@@ -361,7 +361,7 @@
       "preset": "android-phone-1080x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "20672d5c2dea3f42cdc66d1fa5aa650b017ca8b957925ada85ce90d8fe8c1eb8"
+      "input_fingerprint": "29a666758bc7c9eebd142c52d86977a91175d4d80dddb42759cfa4c51f5bc40f"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/02.png",
@@ -378,7 +378,7 @@
       "preset": "android-phone-1080x1920",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "70a314088f3cdc5e6f43206819406f5740577575e5e98ac1c2f2f4a1b804187b"
+      "input_fingerprint": "6e4285fe7c423c4d4fd8b55fb6e96bbbd73762c7e80b75f230563bd726bcd04b"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/03.png",
@@ -395,7 +395,7 @@
       "preset": "android-phone-1080x1920",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "3b923c20f56a623934434412bb44a268f5f23e32ecb17e6073ee4ae2c2b0d462"
+      "input_fingerprint": "433f7567a880c9a43de6f94002860c17809e75288d0a4e0ed6abb46e04b729b8"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/04.png",
@@ -412,7 +412,7 @@
       "preset": "android-phone-1080x1920",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "8b70954990ccca82f00fb7cc8e474f97fc86820d7fe042cc69508df3061dce05"
+      "input_fingerprint": "d999b8335b06deffa2e1b2ac801ad26efe1f7f6f13b2c1051c526210d3c8f44d"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/05.png",
@@ -429,7 +429,7 @@
       "preset": "android-phone-1080x1920",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "cf8e5084f164990a46288c22be18486c441f48873d9aecfe4d543bba62569f06"
+      "input_fingerprint": "41c64dd75b5cc2c6d2a84dc6859951248aacdbe5eae9e761265ba62722f71ef6"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/06.png",
@@ -446,7 +446,7 @@
       "preset": "android-phone-1080x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "b07f861771425af5315fc01cffbe3d77d51eb25b9ee655a7826340a17627234e"
+      "input_fingerprint": "63f5b13f59d3f684e90f650c338c2abdf9fcb645acc0e4fe6340dbbbe6968421"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/07.png",
@@ -463,7 +463,7 @@
       "preset": "android-phone-1080x1920",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "d024b59a34afe625e9ec1536f260e62cd44c2b91890312aad77fa6632e724711"
+      "input_fingerprint": "17a1f3848d7ebe13a4bbbc761c3abf5796e6180851f6511b8b85f431b8bd9340"
     },
     {
       "path": "en-US/graphics/phoneScreenshots/08.png",
@@ -480,7 +480,7 @@
       "preset": "android-phone-1080x1920",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "ce9f978a20ea6132a692ea0ef6732c7a992b7f7f27d4172d76d749052f11ab77"
+      "input_fingerprint": "6326195304810b1df0330aed05e7552e4c93bffbc4e1b6fe89f975e50fc9640b"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/01.png",
@@ -497,7 +497,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "f296d4ce38e8e3ed9ab9c7a8e0b72a1cf42725e0de515db173cb984b4beff588"
+      "input_fingerprint": "851efa3bf2b3832d720a3e6ed1c3eaa0ee5bb95f7af0dd9519cf2f1140a86b94"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/02.png",
@@ -514,7 +514,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "866170dd6e065d9dc3670a25e7363c6c27c6c88755ac5739b0d171983a6641bd"
+      "input_fingerprint": "5656d14a082a00834d6504f2949933ea49a95759d9eb9622e3dbf5426191d348"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/03.png",
@@ -531,7 +531,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "2e5664809ba904b8cb038be497d29820cee47a6e89594a8805278cc2e72aadca"
+      "input_fingerprint": "72720ef752983122481c2829a97984360199653c65f47a5bbc30e08af166b0cb"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/04.png",
@@ -548,7 +548,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "0fcdb29980ff45abc8c070ca863252d3e9d2e9bd75a50d2e9892f07df7eb80a6"
+      "input_fingerprint": "5b9836f2001861a5acf4998460de9dc007e347772fe98b3a74b4278d924c07e6"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/05.png",
@@ -565,7 +565,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "28353594f02e8e617acd13df647fc70dc2c06c9acfc7e24d2cba79874a72155b"
+      "input_fingerprint": "2441fe370848ea6fa589d5196a2de5069e36ebc47ba735230c64abae0c7fc134"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/06.png",
@@ -582,7 +582,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "09bccf9635d5f9b07f6148613b35d935ddd84bbc5972adbbcadede03739ba17a"
+      "input_fingerprint": "fd6aaee403fbe10dc9a361377f97ada35d7e2341a24aba4211ec363aab4db145"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/07.png",
@@ -599,7 +599,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "4c99b36f14428cdb05652b04f4c00346f36a79b4956bed6273ac29b76dc104a2"
+      "input_fingerprint": "202eab21ff4c1650bbf148744e3cf06cdcc7e57e2d3aaadc45a4e2721869795c"
     },
     {
       "path": "en-US/graphics/sevenInchScreenshots/08.png",
@@ -616,7 +616,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "ca5922ce0c76de41d433605a6191e504a83e247f7cef861892edbc42b3b4f956"
+      "input_fingerprint": "bd1c4d3d7c026231293a76319d86e0ede8c0c90cfb0f5d722d71a45bdf1d3da3"
     },
     {
       "path": "hi-IN/graphics/featureGraphic.png",
@@ -633,7 +633,7 @@
       "preset": "android-feature-graphic-1024x500",
       "template": "feature-graphic",
       "template_version": 3,
-      "input_fingerprint": "f0bd8120372df4171a9192cc82d6189263008466f5b67cbfdc49793ac91745bc"
+      "input_fingerprint": "da3952405d575b77d62aca87e9bab0e44e6317c974d4ef987ffa3978f7391295"
     },
     {
       "path": "hi-IN/graphics/icon.png",
@@ -650,7 +650,7 @@
       "preset": "android-icon-512x512",
       "template": "icon",
       "template_version": 3,
-      "input_fingerprint": "bb3a9a4c69a1d2ad614cbdc207f10e882fdd91b6bd599f23370802f954bd2fdc"
+      "input_fingerprint": "6f5275a548a02b3c4589c034b18ced3c5ea9704aaea0a5fb24d790f0ad784c17"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/01.png",
@@ -667,7 +667,7 @@
       "preset": "android-phone-1080x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "4f3e75bd19e1ceeadddaeb74fac355f5c8f352b21db1e2d906a62d5668dd8229"
+      "input_fingerprint": "241c957b563a7cb80b5a7c0e4ee8680d483e04a6f0bb32324fdb5f9be39e7740"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/02.png",
@@ -684,7 +684,7 @@
       "preset": "android-phone-1080x1920",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "35dac744315cc7afffbc3dc426a7866daac61d5996f0e922402b832148e5718e"
+      "input_fingerprint": "4d992297b9136794cc06ae9cc5002ae4ca8159749158beb863fae01ecb1d747b"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/03.png",
@@ -701,7 +701,7 @@
       "preset": "android-phone-1080x1920",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "137d45796af1c946a0253b4146f132b3be73d98483d5aedc842dc1bffd66ed3c"
+      "input_fingerprint": "61800a35357eb591dbb4ed56b876113fa751edf6479a7949afb8c3d3e51aa788"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/04.png",
@@ -718,7 +718,7 @@
       "preset": "android-phone-1080x1920",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "565e8bb7a9402c30591765ea8ff863b480de7d465496d248d5b2f2fa9ad91ef7"
+      "input_fingerprint": "6a10a874e53360ad7aac2962c43251632fc1d504461f533b3411bce43f4aa200"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/05.png",
@@ -735,7 +735,7 @@
       "preset": "android-phone-1080x1920",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "3db9c93d7bb483a30462c7f9e59c94d28c2dd55402782bb73295541f52e565b1"
+      "input_fingerprint": "59dfe217996cbcc71655c318ea9d2df7f2ea2997a9df8fcf7aa839e3e5791ba4"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/06.png",
@@ -752,7 +752,7 @@
       "preset": "android-phone-1080x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "70a80fe6bc16e0fad113b7a209068dfb827d9d603d8ff769681e616c6f7df104"
+      "input_fingerprint": "91f55e962a571157d70857f5c9a2a08a2deb031ae81f9d82763455e967a3b217"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/07.png",
@@ -769,7 +769,7 @@
       "preset": "android-phone-1080x1920",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "39a4ed0cf665254a1312b2bc735285fd1b9112ff38820089804cf2bf98371630"
+      "input_fingerprint": "46b9b2894b1623b7290c415e7e36d437789c7b339ea1d004f346fbe1683ea2ea"
     },
     {
       "path": "hi-IN/graphics/phoneScreenshots/08.png",
@@ -786,7 +786,7 @@
       "preset": "android-phone-1080x1920",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "c9de314bf4fb6bf30ba5078099412534c84d9a0ad68a83b065b57f729ada3175"
+      "input_fingerprint": "f64725bf17a9aeb0267ebf93495ce123bc50eeacbdbcbbb77cfde790c7087a92"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/01.png",
@@ -803,7 +803,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "0093c48887447b9705e8e1066c23213087b96fa7d5a68a2da5946a97982d6fbf"
+      "input_fingerprint": "47d1f0a79243822f9e72afa582e6a6cfc594ca3c54faf42f38822688b3ae3e32"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/02.png",
@@ -820,7 +820,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "284cf44e6cc5d4d46fde541c6295ccf5f0b5c3b7072f4b54f5d35fc4f9c3d2bc"
+      "input_fingerprint": "36764de5982287c8fc3910d0c00049ddb937eadb3feedaadff6f177bc22b309d"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/03.png",
@@ -837,7 +837,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "bd96234d8cfa38d0d563fa1d23c9ef5ded94a2ef164cc19fef3fbf6acc6e437e"
+      "input_fingerprint": "90cba5fbfa8bee5ae1c0c5fac22d01ccab0e3c3b77f7048e64dc39c86f4a3adc"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/04.png",
@@ -854,7 +854,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "9a6d59a6983be635e87ca6e2171ef3e0616aa08e81cb433b3a588ad26c1b6ce7"
+      "input_fingerprint": "9a94e18cc9364850efe9ab2c8aeca1ac6c2006ce01f2b0c696cee34b56452cbc"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/05.png",
@@ -871,7 +871,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "0fdf52e0dfa30af49a21dfb16d484eea25a0bf1ee4609bcfb35528362f150e25"
+      "input_fingerprint": "ce9cb80144bdf34eb723b96012bfe09a3ba9bc80d86c3fa3e1491126f5c5b976"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/06.png",
@@ -888,7 +888,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "e81c66cc1d1e823f9fea0c6fee44e709fddfb137bca2e96d9a3f8e3290efcd0b"
+      "input_fingerprint": "33ea6e110c638e44e63b8ce38b73628d23ac604adea4e7bacd8bd15a30622f43"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/07.png",
@@ -905,7 +905,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "ac9676f32e2c2f0da7e728a8b0dbe655948d1b38c085c819d019321c14f9de4e"
+      "input_fingerprint": "13f8130dbf5168e6d221b9a842a0ad497e39d727310899161b9a128528569a48"
     },
     {
       "path": "hi-IN/graphics/sevenInchScreenshots/08.png",
@@ -922,7 +922,7 @@
       "preset": "android-tablet-7-1200x1920",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "5c6c1b60884eb8cd0f16f348e02cb656e66402ba37315f2a9654ba8624af8b86"
+      "input_fingerprint": "57e03f08ffd57d31bbeafb395e41d4e9e3e4f610a0b5aef0642cbe614048bee7"
     },
     {
       "path": "ios/en-US/featureGraphic.png",
@@ -939,7 +939,7 @@
       "preset": "ios-feature-graphic-1024x500",
       "template": "feature-graphic",
       "template_version": 3,
-      "input_fingerprint": "be83d9271ded8937f1a4196c0347bfc402704f38a43e71edd534d76965b8ac4b"
+      "input_fingerprint": "0314228ea3f39d2ddcaa27467a12ea1a6b56603eda0d1a2cda7310495e621ad8"
     },
     {
       "path": "ios/en-US/icon.png",
@@ -956,7 +956,7 @@
       "preset": "ios-icon-1024x1024",
       "template": "icon",
       "template_version": 3,
-      "input_fingerprint": "fbc792d45a9e0ea34df7830950553bcfcaeb0f551cfb0554bfa78ebdf70954ad"
+      "input_fingerprint": "1b99e7712113fbd1005369abe547dacf5dcd2b101a2d17366f398df31ccd51fd"
     },
     {
       "path": "ios/iphone-6.9/en-US/01-home.png",
@@ -973,7 +973,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "c7c88cf44c700b5825fad8378624f65241e5140cb7a78e5909f1ea7627d2a19b"
+      "input_fingerprint": "ccc6a8ead19caba1cbae7b19806ead1cd2455f3dbe5730f1ac18a0cbff089b1b"
     },
     {
       "path": "ios/iphone-6.9/en-US/02-insights.png",
@@ -990,7 +990,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "split",
       "template_version": 3,
-      "input_fingerprint": "6827aeb1ab949e5155355e463bfa236a9034c0514d8d2d61f00694a71672858b"
+      "input_fingerprint": "89742652219510fdf540d2b92ea5757fb0754e1ad4e399eb8d6fa74ef3091f2f"
     },
     {
       "path": "ios/iphone-6.9/en-US/03-history.png",
@@ -1007,7 +1007,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "tilt",
       "template_version": 3,
-      "input_fingerprint": "cd8c50fd670d678a3fb89b66158d91bd29ed95355f897d1be182f5650c5daf5e"
+      "input_fingerprint": "0cbe14c61849808bd064e39257150e4f132a01606e7539461aa792df99cdd0e5"
     },
     {
       "path": "ios/iphone-6.9/en-US/04-network.png",
@@ -1024,7 +1024,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "full-bleed",
       "template_version": 3,
-      "input_fingerprint": "e64b6c5c916c4d579efa3e673dd46d87b089be12161daf79abf54219a0090686"
+      "input_fingerprint": "a4cdac78a123399ac5914e05a3796e89b559e97d6f0fa675c37f3a5bc3355790"
     },
     {
       "path": "ios/iphone-6.9/en-US/05-compare.png",
@@ -1041,7 +1041,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "feature-grid",
       "template_version": 3,
-      "input_fingerprint": "9c0d83493aa23f0c27b52669447e7a4262f02e71bd32e657e070909356a15120"
+      "input_fingerprint": "5ba344e98374966784601f2a6b38de74c37d682f22a5bc27e5cbcf762f58368d"
     },
     {
       "path": "ios/iphone-6.9/en-US/06-settings.png",
@@ -1058,7 +1058,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "hero",
       "template_version": 3,
-      "input_fingerprint": "966ecf781f68342f7cff0ff1c15b5a06f19011d8b970d43b63f4c387ff04f192"
+      "input_fingerprint": "8970e9824dc48b482ff1afaf0faf0a2de25eb02c0ca05c840527af3d5651313b"
     },
     {
       "path": "ios/iphone-6.9/en-US/07-sync.png",
@@ -1075,7 +1075,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "connected-canvas",
       "template_version": 3,
-      "input_fingerprint": "1f643e25886287fadd22433a7cf4252aef44eae81370dfd61e63b3a1da486971"
+      "input_fingerprint": "085bcc6372a712e51cc1bab8623c71ce9a28bf1b759842681bb66f0806291e26"
     },
     {
       "path": "ios/iphone-6.9/en-US/08-privacy.png",
@@ -1092,7 +1092,7 @@
       "preset": "ios-iphone-6.9-1320x2868",
       "template": "text-only",
       "template_version": 3,
-      "input_fingerprint": "66983b68aa0dda7b82415948cb817de5245fc2ea25cd2c90e24977a06fa328c2"
+      "input_fingerprint": "49dbaf79d64473d511be0bf47e6613ee457898263138dbbf8e098cd70068764f"
     }
   ]
 }
