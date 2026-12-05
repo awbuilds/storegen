@@ -13,6 +13,7 @@ Terracotta studio redesign.
 - 250px deck rail, 320px inspector cards, and 1280×1057 default window.
 - Render All confirmation modal with deck/scene/locale counts, output path, open-folder and validate follow-ups.
 - Restyled project library with recent cards, start-a-deck rail, activity, and local-only assurance.
+- Website and README now use the same terracotta-and-cream system, bundled Newsreader/DM Sans, new logo/favicon, and refreshed editor/library screenshots.
 
 ### Changed
 
