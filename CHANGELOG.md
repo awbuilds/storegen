@@ -2,6 +2,30 @@
 
 All notable changes to Storegen are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [0.11.0] — 2026-12-05
+
+Terracotta studio redesign.
+
+### Added
+
+- Bundled Newsreader and DM Sans, registered through Rune's app font slots.
+- Terracotta-and-cream palette, paper cards, clay hairlines, and a 64px header + 56px toolbar.
+- 250px deck rail, 320px inspector cards, and 1280×1057 default window.
+- Render All confirmation modal with deck/scene/locale counts, output path, open-folder and validate follow-ups.
+- Restyled project library with recent cards, start-a-deck rail, activity, and local-only assurance.
+
+### Changed
+
+- Workspace version is `0.11.0`.
+- The editor preview is 308×552 inside the new workspace shell.
+- The app writes "Open" rather than a non-functional folder change in the render modal.
+
+### Known limitations
+
+- The migrated Stitch design was 1280×1057; smaller windows rely on inspector scrolling.
+- No Windows sample-render smoke yet.
+- Optional Play upload and signed binaries remain future work.
+
 ## [0.10.0] — 2026-12-04
 
 Promo stills.
@@ -271,6 +295,7 @@ The first public MVP: a native CLI, renderer, validator, and open-source project
 - Cross-platform GPU output may differ; macOS Apple silicon is the reference.
 - Rune is pre-release and pinned to a `dev` revision.
 
+[0.11.0]: https://github.com/awbuilds/storegen
 [0.10.0]: https://github.com/awbuilds/storegen
 [0.9.0]: https://github.com/awbuilds/storegen
 [0.8.0]: https://github.com/awbuilds/storegen

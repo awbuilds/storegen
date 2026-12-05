@@ -37,7 +37,7 @@ Each app keeps its own `store-assets/` folder with a **project.toml**, localized
 
 ## Status
 
-**v0.10.0 adds promo stills.** `storegen promo` renders every screenshot slide as a 1920×1080 landscape frame using the feature-graphic composition, with its own manifest and `--check` determinism pass. It builds on v0.9.0 project-library management, v0.8.0 import-in-Studio, v0.7.0 create-and-pick, v0.6.0 recent projects, v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop, nine built-in templates, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
+**v0.11.0 redesigns Storegen Studio in terracotta and cream.** The editor, project library, and Render All flow now share one warm editorial system: Newsreader and DM Sans, paper surfaces, clay hairlines, and a 1280×1057 desktop workspace. It builds on v0.10.0 promo stills, v0.9.0 project-library management, v0.8.0 import-in-Studio, v0.7.0 create-and-pick, v0.6.0 recent projects, v0.5.0 drag reorder and screenshot tools, v0.4.0 device capture, and the v0.3.0 editor loop, nine built-in templates, validation, GPP/Fastlane/generic output layouts, a native preview, autosave and undo, a synthetic sample app, and CI. See the [roadmap](docs/roadmap.md).
 
 The project is macOS-first. Linux and Windows are supported through Rune’s wgpu backends; the macOS Apple-silicon path is the reference for deterministic output.
 
@@ -162,7 +162,7 @@ One project per app. A platform declares devices, locales, and an output layout.
 
 ## Templates and presets
 
-Nine templates ship in v0.10.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
+Nine templates ship in v0.11.0: **Hero**, **Tilt**, **Split**, **Full-bleed**, **Feature grid**, **Text-only**, **Connected canvas**, **Feature graphic**, and **Icon**. Device frames are drawn programmatically; no third-party frame assets are bundled.
 
 Presets are embedded, versioned, and validate exact pixel dimensions, format, alpha rules, file size, and screenshot counts. Bundled sizes include Android phone/tall/7-inch/10-inch, Play feature graphic and icon, iPhone 6.9/6.5, and iPad 13-inch. See [docs/presets.md](docs/presets.md).
 
