@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Storegen">
-  <rect x="1" y="1" width="62" height="62" rx="16" fill="#0b1220" stroke="#39d0ff" stroke-opacity=".55" stroke-width="2"/>
-  <circle cx="32" cy="32" r="15" fill="none" stroke="#39d0ff" stroke-width="5"/>
-  <rect x="30" y="17" width="4" height="30" fill="#39d0ff"/>
-  <circle cx="32" cy="32" r="5" fill="#070b14"/>
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="#b04a2d" stroke="#8c3a23" stroke-width="2"/>
+  <circle cx="32" cy="32" r="15" fill="none" stroke="#fff8f5" stroke-width="5"/>
+  <rect x="30" y="17" width="4" height="30" fill="#fff8f5"/>
+  <circle cx="32" cy="32" r="5" fill="#b04a2d"/>
 </svg>

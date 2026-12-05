@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Storegen — store assets without the browser</title>
   <meta name="description" content="Storegen is a native, deterministic generator for Google Play and App Store screenshots, feature graphics, and icons. Rust + Rune. MIT. Offline by default." />
-  <meta name="theme-color" content="#070b14" />
+  <meta name="theme-color" content="#fff8f5" />
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" href="./assets/Inter-Variable.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="./assets/DM-Sans.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="./assets/Newsreader.ttf" as="font" type="font/ttf" crossorigin />
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="./styles.css" />
   <meta property="og:type" content="website" />
@@ -210,9 +211,14 @@
           <p>Open the project, switch platform/device/locale, edit copy, try a template, and render — without leaving the deck.</p>
         </div>
         <div class="editor-showcase reveal">
-          <figure class="editor-shot">
-            <img src="./assets/gallery/editor.png" alt="Storegen Studio editor showing the deck sidebar, live slide canvas, and copy inspector." width="2560" height="2114" loading="lazy" />
-          </figure>
+          <div class="editor-stack">
+            <figure class="editor-shot">
+              <img src="./assets/gallery/editor.png" alt="Storegen Studio editor showing the deck sidebar, live slide canvas, and copy inspector." width="2560" height="2114" loading="lazy" />
+            </figure>
+            <figure class="editor-shot">
+              <img src="./assets/gallery/library.png" alt="Storegen Studio project library with recent decks." width="2560" height="2114" loading="lazy" />
+            </figure>
+          </div>
           <div>
             <ul class="editor-list">
               <li><strong>Recent projects</strong><span>Run <code>storegen edit</code> anywhere; the launcher remembers decks, and <code>storegen projects</code> lists, forgets, or clears them.</span></li>
@@ -222,6 +228,7 @@
               <li><strong>Autosave</strong><span>Atomic project/copy writes, undo/redo, and Cmd/Ctrl+S/Z shortcuts.</span></li>
               <li><strong>Compare &amp; queue</strong><span>Last-render split view and a persistent per-slide render queue.</span></li>
               <li><strong>Screenshot tools</strong><span>See the resolved path, replace it with the native picker, reveal the file, or clear the slide without deleting the asset.</span></li>
+              <li><strong>Warm studio</strong><span>Newsreader and DM Sans, paper surfaces, and a terracotta workspace built for long editing sessions.</span></li>
               <li><strong>Validation</strong><span>Clickable store issues jump to the slide that needs work.</span></li>
             </ul>
             <div class="install">

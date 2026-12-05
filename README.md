@@ -3,9 +3,9 @@
 **Native, deterministic store assets for Google Play and the App Store — without the browser.**
 
 [![CI](https://github.com/awbuilds/storegen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/awbuilds/storegen/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-39d0ff.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.3.0-39d0ff.svg)](CHANGELOG.md)
-[![website](https://img.shields.io/badge/website-awbuilds.github.io%2Fstoregen-39d0ff.svg)](https://awbuilds.github.io/storegen/)
+[![MIT](https://img.shields.io/badge/license-MIT-b04a2d.svg)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.11.0-b04a2d.svg)](CHANGELOG.md)
+[![website](https://img.shields.io/badge/website-awbuilds.github.io%2Fstoregen-b04a2d.svg)](https://awbuilds.github.io/storegen/)
 
 Storegen renders screenshots, feature graphics, and icons from one project file. It runs natively on Rust and [Rune](https://github.com/anomalyco/rune), works offline, and is designed to be scripted in CI. No Node, no Chromium, no webview, no telemetry.
 
@@ -68,10 +68,14 @@ The committed sample manifest is the macOS developer reference. On a different O
 
 ## Storegen Studio
 
-`storegen edit` opens the native editor on the current deck, or a recent-project launcher when the current folder is not a deck. Pass `--project store-assets` to open one directly. Studio has a launcher that can create or import a deck, a deck list with drag reorder, isolated/connected canvas, copy and style inspector, screenshot reveal/replace/clear, scoped drops, device capture, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
+`storegen edit` opens the native editor on the current deck, or a recent-project launcher when the current folder is not a deck. Pass `--project store-assets` to open one directly. Studio uses a terracotta-and-cream editorial workspace with Newsreader and DM Sans: a deck rail with drag reorder, isolated/connected canvas, copy and style inspector, screenshot reveal/replace/clear, scoped drops, device capture, safe-area overlay, last-render compare, persistent render queue, clickable validation panel, autosave/undo, and keyboard shortcuts.
 
 <p align="center">
-  <img src="website/assets/gallery/editor.png" alt="Storegen Studio editor" width="100%" />
+  <img src="website/assets/gallery/editor.png" alt="Storegen Studio editor in terracotta and cream" width="100%" />
+</p>
+
+<p align="center">
+  <img src="website/assets/gallery/library.png" alt="Storegen Studio project library" width="100%" />
 </p>
 
 The canvas is the same Rune template view used by the CLI. Edits are written atomically to `project.toml` and `copy/<locale>.toml`; render and validate use the same CLI path as the terminal. `storegen edit -- --snap editor.png` renders the editor headlessly for review.
